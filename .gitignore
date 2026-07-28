@@ -1,0 +1,38 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+.venv-backend/
+venv/
+*.egg-info/
+dist/
+build/
+
+# Secrets
+backend/.env
+*.env
+
+# Models (large binary files)
+models/
+*.nemo
+
+# Node / Next.js
+frontend/node_modules/
+frontend/.next/
+frontend/out/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Temp audio files
+*.tmp.wav
+
+# Benchmark run artifacts (generated audio, results, reports) and corpus cache
+backend/benchmark/runs/
+backend/benchmark/data/cache/
+
+# IDE
+.vscode/
+.idea/

@@ -1,0 +1,29 @@
+# Core AI / ASR
+nemo_toolkit[asr]
+huggingface_hub[hf_xet]
+
+# Audio processing
+soundfile
+librosa
+pydub
+# torchaudio is already installed (2.7.1+cu118) — listed for documentation
+# torchaudio
+
+# API server
+fastapi>=0.115
+uvicorn[standard]
+python-multipart
+websockets
+
+# OpenAI
+openai>=1.50
+
+# Utilities
+python-dotenv
+
+# Phase 2 benchmark harness
+requests          # Sarvam AI REST client (translate / TTS / STT)
+jiwer             # WER / CER computation
+tqdm              # CLI progress bar
+pytest            # test suite
+responses         # HTTP mocking for offline Sarvam tests
