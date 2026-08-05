@@ -1,10 +1,18 @@
 """
-GPT-4o semantic judge.
+GPT-4o semantic judge, for any language and any number of models.
 
-Given the original English, the reference Telugu, and the two candidate English
-outputs (one from our NeMo pipeline, one from Sarvam STT — both translated by the
-same GPT-4o step upstream), the judge scores how well each preserved the original
-meaning (0-100) and picks the single dominant failure category for the NeMo path.
+Given the original English, the reference text in the target language, and one
+back-translated English output per ASR model under test, the judge scores how well
+each preserved the original meaning (0-100), picks that model's single dominant
+failure category, and names its specific slip in a short concrete phrase.
+
+Because every model's transcript went through the SAME back-translation step
+upstream, differences in these scores are attributable to ASR quality.
+
+Models are addressed by opaque keys rather than baked-in names, so adding or
+removing a model changes no prompt text. The scores are keyed by model in the
+returned dict; ``_coerce_*`` guarantees a well-formed row even if the model
+free-styles.
 
 Uses its own OpenAI client + JSON mode, mirroring backend/llm.py so behaviour and
 config match the rest of the app.
@@ -18,17 +26,17 @@ from . import config
 _client = None
 
 _SYSTEM_PROMPT = """\
-You are a strict bilingual evaluator for a Telugu speech-recognition benchmark.
+You are a strict bilingual evaluator for a {language} speech-recognition benchmark.
 
 You are given:
 - ORIGINAL_ENGLISH: the sentence that was spoken (ground truth meaning).
-- REFERENCE_TELUGU: the exact Telugu text that was synthesized into speech.
-- NEMO_ENGLISH: English produced from our ASR model's Telugu transcript.
-- SARVAM_ENGLISH: English produced from a competing ASR model's transcript.
+- REFERENCE_{language_upper}: the exact {language} text that was synthesized into speech.
+- One line per ASR model under test, of the form "MODEL <key>: <English output>",
+  where the English was produced from that model's {language} transcript.
 
-Score how well each English output preserves the MEANING of ORIGINAL_ENGLISH,
-from 0 (unrelated / nonsense) to 100 (fully equivalent). Judge meaning, not
-word-for-word wording; minor phrasing differences should score high.
+For EACH model, score how well its English output preserves the MEANING of
+ORIGINAL_ENGLISH, from 0 (unrelated / nonsense) to 100 (fully equivalent). Judge
+meaning, not word-for-word wording; minor phrasing differences should score high.
 
 Then, for EACH model independently, choose the single dominant reason it lost
 meaning (if any). Use exactly one of these failure categories:
@@ -41,15 +49,17 @@ names the SPECIFIC slip — e.g. "dropped the year 1998", "heard 'Ravi' as 'Ram'
 error span; do NOT restate the score or say "good"/"bad". Use "" when that model
 is correct.
 
-Respond ONLY with valid JSON matching this schema — no extra text:
+Respond ONLY with valid JSON matching this schema — no extra text. Use exactly the
+model keys given to you, and include an entry for every model:
 {{
-  "nemo_score": <int 0-100>,
-  "sarvam_score": <int 0-100>,
-  "nemo_failure_category": "<one of the categories above>",
-  "sarvam_failure_category": "<one of the categories above>",
-  "nemo_note": "<short phrase naming Neo's specific error, or empty>",
-  "sarvam_note": "<short phrase naming Sarvam's specific error, or empty>",
-  "explanation": "<one concise sentence on the main difference between the two>"
+  "models": {{
+    "<model key>": {{
+      "score": <int 0-100>,
+      "failure_category": "<one of the categories above>",
+      "note": "<short phrase naming this model's specific error, or empty>"
+    }}
+  }},
+  "explanation": "<one concise sentence on the main difference between the models>"
 }}\
 """
 
@@ -79,42 +89,66 @@ def _coerce_category(value) -> str:
     return cat if cat in config.FAILURE_CATEGORIES else "none"
 
 
+def empty_verdict(model_keys: list[str]) -> dict:
+    """A well-formed zero verdict, for when the judge is disabled or unavailable."""
+    return {
+        "models": {
+            k: {"score": 0, "failure_category": "none", "note": ""} for k in model_keys
+        },
+        "explanation": "",
+    }
+
+
 def judge(
     original_english: str,
-    reference_telugu: str,
-    nemo_english: str,
-    sarvam_english: str,
+    reference: str,
+    model_englishes: dict[str, str],
+    lang: str,
 ) -> dict:
-    """Return per-model scores, failure categories, concrete error notes, and an
-    overall explanation:
-    {nemo_score, sarvam_score, nemo_failure_category, sarvam_failure_category,
-     nemo_note, sarvam_note, explanation}."""
+    """Score every model's back-translated English against the original.
+
+    Returns ``{"models": {key: {score, failure_category, note}}, "explanation": str}``
+    with an entry for every key in ``model_englishes``, whatever the model replies.
+    """
+    keys = list(model_englishes)
+    if not keys:
+        return empty_verdict(keys)
+
+    language = config.lang_name(lang)
     client = _get_client()
-    system = _SYSTEM_PROMPT.format(categories=", ".join(config.FAILURE_CATEGORIES))
-    user = (
-        f"ORIGINAL_ENGLISH: {original_english}\n"
-        f"REFERENCE_TELUGU: {reference_telugu}\n"
-        f"NEMO_ENGLISH: {nemo_english}\n"
-        f"SARVAM_ENGLISH: {sarvam_english}"
+    system = _SYSTEM_PROMPT.format(
+        language=language,
+        language_upper=language.upper(),
+        categories=", ".join(config.FAILURE_CATEGORIES),
     )
+    lines = [
+        f"ORIGINAL_ENGLISH: {original_english}",
+        f"REFERENCE_{language.upper()}: {reference}",
+    ]
+    lines += [f"MODEL {k}: {model_englishes[k]}" for k in keys]
+
     response = client.chat.completions.create(
         model=config.JUDGE_MODEL,
         response_format={"type": "json_object"},
         messages=[
             {"role": "system", "content": system},
-            {"role": "user", "content": user},
+            {"role": "user", "content": "\n".join(lines)},
         ],
         temperature=0.0,
-        max_tokens=500,
+        max_tokens=250 + 150 * len(keys),
     )
     parsed = json.loads(response.choices[0].message.content or "{}")
+    raw = parsed.get("models") or {}
 
-    return {
-        "nemo_score": _coerce_score(parsed.get("nemo_score")),
-        "sarvam_score": _coerce_score(parsed.get("sarvam_score")),
-        "nemo_failure_category": _coerce_category(parsed.get("nemo_failure_category")),
-        "sarvam_failure_category": _coerce_category(parsed.get("sarvam_failure_category")),
-        "nemo_note": (parsed.get("nemo_note") or "").strip(),
-        "sarvam_note": (parsed.get("sarvam_note") or "").strip(),
-        "explanation": (parsed.get("explanation") or "").strip(),
-    }
+    models = {}
+    for k in keys:
+        entry = raw.get(k) or {}
+        if not isinstance(entry, dict):
+            entry = {}
+        models[k] = {
+            "score": _coerce_score(entry.get("score")),
+            "failure_category": _coerce_category(entry.get("failure_category")),
+            "note": str(entry.get("note") or "").strip(),
+        }
+
+    return {"models": models, "explanation": str(parsed.get("explanation") or "").strip()}

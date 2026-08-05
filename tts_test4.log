@@ -1,0 +1,58 @@
+Building prefix dict from the default dictionary ...
+Loading model from cache C:\Users\admin\AppData\Local\Temp\jieba.cache
+Loading model cost 0.344 seconds.
+Prefix dict has been built successfully.
+Word segmentation module jieba initialized.
+
+Download Vocos from huggingface charactr/vocos-mel-24khz
+vocoder built outside: Vocos in 1s
+vocoder param device: cpu is_meta: False
+
+vocab :  C:\Users\admin\.cache\huggingface\hub\models--ai4bharat--IndicF5\snapshots\ba85abedf18dc479a447eaa0eccbd76ab78a47d5\checkpoints\vocab.txt
+token :  custom
+Traceback (most recent call last):
+  File "<stdin>", line 17, in <module>
+  File "C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\transformers\models\auto\auto_factory.py", line 597, in from_pretrained
+    return model_class.from_pretrained(
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        pretrained_model_name_or_path, *model_args, config=config, **hub_kwargs, **kwargs
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\transformers\modeling_utils.py", line 277, in _wrapper
+    return func(*args, **kwargs)
+  File "C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\transformers\modeling_utils.py", line 4971, in from_pretrained
+    model = cls(config, *model_args, **model_kwargs)
+  File "C:\Users\admin\.cache\huggingface\modules\transformers_modules\ai4bharat\IndicF5\ba85abedf18dc479a447eaa0eccbd76ab78a47d5\model.py", line 53, in __init__
+    self.ema_model = torch.compile(load_model(
+                                   ~~~~~~~~~~^
+            DiT,
+            ^^^^
+    ...<3 lines>...
+            device=device
+            ^^^^^^^^^^^^^
+        )
+        ^
+  File "C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\f5_tts\infer\utils_infer.py", line 254, in load_model
+    ).to(device)
+      ~~^^^^^^^^
+  File "C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py", line 1355, in to
+    return self._apply(convert)
+           ~~~~~~~~~~~^^^^^^^^^
+  File "C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py", line 915, in _apply
+    module._apply(fn)
+    ~~~~~~~~~~~~~^^^^
+  File "C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py", line 915, in _apply
+    module._apply(fn)
+    ~~~~~~~~~~~~~^^^^
+  File "C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py", line 915, in _apply
+    module._apply(fn)
+    ~~~~~~~~~~~~~^^^^
+  [Previous line repeated 1 more time]
+  File "C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py", line 942, in _apply
+    param_applied = fn(param)
+  File "C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py", line 1348, in convert
+    raise NotImplementedError(
+    ...<2 lines>...
+    ) from None
+NotImplementedError: Cannot copy out of meta tensor; no data! Please use torch.nn.Module.to_empty() instead of torch.nn.Module.to() when moving module from meta to a different device.

@@ -1,0 +1,173 @@
+Building prefix dict from the default dictionary ...
+Loading model from cache C:\Users\admin\AppData\Local\Temp\jieba.cache
+Loading model cost 0.321 seconds.
+Prefix dict has been built successfully.
+Word segmentation module jieba initialized.
+
+Download Vocos from huggingface charactr/vocos-mel-24khz
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.embed.weight: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.embed.bias: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.norm.weight: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.norm.bias: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.0.gamma: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.0.dwconv.weight: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.0.dwconv.bias: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.0.norm.weight: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.0.norm.bias: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.0.pwconv1.weight: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.0.pwconv1.bias: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.0.pwconv2.weight: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.0.pwconv2.bias: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.1.gamma: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.1.dwconv.weight: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.1.dwconv.bias: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.1.norm.weight: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.1.norm.bias: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.1.pwconv1.weight: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.1.pwconv1.bias: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.1.pwconv2.weight: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.1.pwconv2.bias: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.2.gamma: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.2.dwconv.weight: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.2.dwconv.bias: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.2.norm.weight: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.2.norm.bias: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.2.pwconv1.weight: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.2.pwconv1.bias: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.2.pwconv2.weight: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.2.pwconv2.bias: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.3.gamma: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.3.dwconv.weight: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.3.dwconv.bias: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.3.norm.weight: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.3.norm.bias: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.3.pwconv1.weight: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.3.pwconv1.bias: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.3.pwconv2.weight: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.3.pwconv2.bias: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.4.gamma: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.4.dwconv.weight: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.4.dwconv.bias: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.4.norm.weight: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.4.norm.bias: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.4.pwconv1.weight: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.4.pwconv1.bias: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.4.pwconv2.weight: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.4.pwconv2.bias: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.5.gamma: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.5.dwconv.weight: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.5.dwconv.bias: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.5.norm.weight: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.5.norm.bias: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.5.pwconv1.weight: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.5.pwconv1.bias: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.5.pwconv2.weight: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.5.pwconv2.bias: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.6.gamma: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.6.dwconv.weight: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.6.dwconv.bias: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.6.norm.weight: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.6.norm.bias: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.6.pwconv1.weight: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.6.pwconv1.bias: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.6.pwconv2.weight: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.6.pwconv2.bias: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.7.gamma: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.7.dwconv.weight: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.7.dwconv.bias: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.7.norm.weight: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.7.norm.bias: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.7.pwconv1.weight: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.7.pwconv1.bias: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.7.pwconv2.weight: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.7.pwconv2.bias: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.final_layer_norm.weight: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.final_layer_norm.bias: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for head.out.weight: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for head.out.bias: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+
+vocab :  C:\Users\admin\.cache\huggingface\hub\models--ai4bharat--IndicF5\snapshots\ba85abedf18dc479a447eaa0eccbd76ab78a47d5\checkpoints\vocab.txt
+token :  custom
+LOADED in 7s -> INF5Model
+params: 443 real, 0 meta
+sample meta: []

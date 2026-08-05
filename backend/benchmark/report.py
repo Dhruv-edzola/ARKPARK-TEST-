@@ -1,813 +1,1249 @@
 """
-Aggregate per-sentence results into report.json and a self-contained, interactive
-HTML dashboard (inline CSS + SVG + vanilla JS, no external assets — opens offline).
+Aggregate per-sentence results into report.json and a self-contained, rubric-scored
+HTML report (inline CSS + SVG + vanilla JS, no external assets — opens offline).
 
-The dashboard is built to make it obvious, at a glance, WHY one ASR model beats the
-other — Neo (Vaani-FastConformer-Telugu) vs Sarvam (Saaras STT):
-- A verdict row of KPI tiles, each showing Neo's value, Sarvam's value, and the
-  signed lead between them (meaning preserved, number/entity accuracy, WER, CER).
-- A "meaning vs surface" panel separating genuine meaning loss from Telugu
-  measurement noise (spacing/ZWNJ, digit-vs-word), so a scary-looking WER is put
-  in context.
-- Category robustness: mean WER by difficulty category, Neo vs Sarvam, plus a
-  compact per-category table (who wins where).
-- A side-by-side error table: the perfect reference Telugu vs EACH model's
-  transcript (word-level diff) and back-translated English, with the judge's
-  plain-language reason for the difference.
+This is the interactive TRIAGE view, not the deliverable. The deliverable is the
+print/PDF report in ``paper.py``; scoring, deployment analysis and developer feedback
+all live there. Keeping the two separate avoids the scoring logic existing twice and
+the two documents disagreeing.
 
-Visual language is light-first and editorial (cream surface, deep-navy ink, one
-teal accent for Neo + a warm accent for Sarvam), with a dark-mode variant. Includes
-the honesty caveat about Sarvam's home-field advantage.
+What this view is for is inspecting a run:
+
+  01 At a glance          every model/decoder's headline numbers
+  02 Robustness           accuracy by acoustic condition
+  03 Surface artefacts    non-errors the metric counts anyway
+  04 Every utterance      searchable, word-diffed, with audio playback
+
+``aggregate`` and ``build_evidence`` do all the arithmetic and make no API calls, so
+--report-only rebuilds both this view and the PDF from results.jsonl for free.
+
+Section 06 carries the report's most important idea: a high WER is not
+automatically a bad model. Word-boundary placement and numeral rendering differ
+between a translator and a speech recognizer without any meaning being lost, and
+those cases are counted separately from real errors rather than being quietly
+folded into one scary number.
+
+Series colours come from config.MODELS and are the first three slots of a palette
+validated for colour-vision deficiency on all pairs in both light and dark mode.
+Because two of the light-mode hues sit below 3:1 against the surface, every chart
+ships direct value labels and a table equivalent — identity and value are never
+carried by colour alone.
 """
 
 import collections
 import html
 import json
-import math
 import re
 import statistics
-import unicodedata
 from pathlib import Path
 
-from . import config
+from . import config, metrics, rubric
 
 CAVEAT = (
-    "Sarvam has a structural home-field advantage: it produced the reference "
-    "translation and the synthesized voice, then transcribes its own voice — and "
-    "its STT emits the same numeral format its translator used, which flatters its "
-    "WER on number sentences. Read the Neo-vs-Sarvam gap as indicative, not a verdict."
+    "IndicTrans2 authors the reference text and IndicF5 voices it, so no model "
+    "under test produced its own ground truth — the circularity of the earlier "
+    "Sarvam-only setup is gone. Two caveats remain. Every model is transcribing "
+    "synthetic speech from a single synthesizer and a single voice, which is "
+    "cleaner and more uniform than real telephony audio, so absolute error rates "
+    "here are optimistic for all models. And a model whose numeral or spacing "
+    "conventions happen to match IndicTrans2's will score a lower WER for reasons "
+    "that have nothing to do with hearing the audio correctly — which is exactly "
+    "what section 06 exists to separate out."
 )
 
-_ZERO_WIDTH = "‌‍"
 _DIGIT_RE = re.compile(r"[0-9]")
-_MARK_RE = re.compile(r"[.,!?;:\"'`()\[\]{}<>/\\|@#$%^&*_+=~—–\-।॥‘’“”…₹]")
+
+# Root-cause taxonomy. "(real)" = genuine meaning risk; "format"/"noise" = the
+# transcript is right and the metric disagrees about surface form.
+CAUSES = [
+    "number error (real)",
+    "grammar error (real)",
+    "phonetic error (real)",
+    "entity error (real)",
+    "truncation (real)",
+    "digit→words (format)",
+    "spacing/joiner (noise)",
+    "minor variant (noise)",
+]
+REAL_CAUSES = {c for c in CAUSES if "(real)" in c}
+
+_FAILURE_TO_CAUSE = {
+    "numbers": "number error (real)",
+    "grammar": "grammar error (real)",
+    "phonetic_confusion": "phonetic error (real)",
+    "named_entity": "entity error (real)",
+    "truncation": "truncation (real)",
+    "code_mixing": "phonetic error (real)",
+}
+
+
+# ── small stats helpers ───────────────────────────────────────────────────────
+def _clean(xs):
+    return [x for x in xs if x is not None]
 
 
 def _mean(xs):
-    xs = [x for x in xs if x is not None]
+    xs = _clean(xs)
     return round(statistics.fmean(xs), 4) if xs else None
 
 
 def _median(xs):
-    xs = [x for x in xs if x is not None]
+    xs = _clean(xs)
     return round(statistics.median(xs), 4) if xs else None
 
 
+def _pctl(xs, p=0.95):
+    """Nearest-rank percentile — no interpolation, so it names a real observation."""
+    xs = sorted(_clean(xs))
+    if not xs:
+        return None
+    idx = min(len(xs) - 1, max(0, int(round(p * (len(xs) - 1)))))
+    return round(xs[idx], 4)
+
+
+def _rate(flags):
+    flags = _clean(flags)
+    return round(sum(1 for f in flags if f) / len(flags), 4) if flags else None
+
+
 def _preserve_rate(scores, thresh):
-    """Fraction of judge scores at or above the meaning-preservation threshold."""
-    scores = [s for s in scores if s is not None]
+    scores = _clean(scores)
     if not scores:
         return None
     return round(sum(1 for s in scores if s >= thresh) / len(scores), 4)
 
 
-def _strip_marks(s: str) -> str:
-    s = unicodedata.normalize("NFC", s or "")
-    for z in _ZERO_WIDTH:
-        s = s.replace(z, "")
-    s = _MARK_RE.sub(" ", s)
-    return re.sub(r"\s+", " ", s).strip()
+def judge_score(row: dict, key: str):
+    """Judge score for one model, tolerating runs written before this schema."""
+    j = row.get("judge") or {}
+    entry = (j.get("models") or {}).get(key)
+    if isinstance(entry, dict):
+        return entry.get("score")
+    return None
 
 
-# Root-cause taxonomy for Neo error rows. "(real)" = genuine meaning risk;
-# "noise"/"format" = the transcript is right, WER just disagrees on surface form.
-CAUSES = [
-    "number error (real)",
-    "grammar error (real)",
-    "phonetic error (real)",
-    "digit→words (format)",
-    "spacing/ZWNJ (noise)",
-    "minor variant (noise)",
-]
+def judge_field(row: dict, key: str, field: str, default=""):
+    j = row.get("judge") or {}
+    entry = (j.get("models") or {}).get(key)
+    if isinstance(entry, dict):
+        return entry.get(field, default)
+    return default
 
 
-def classify_cause(r: dict) -> str:
-    """Assign a single root cause to a scored row (only meaningful when WER > 0)."""
-    if "error" in r or r["nemo"]["wer"] == 0:
+def _model_entry(row: dict, key: str) -> dict:
+    return (row.get("models") or {}).get(key) or {}
+
+
+# ── classification ───────────────────────────────────────────────────────────
+def is_truncated(row: dict, key: str) -> bool:
+    """True if the transcript stops well short of the reference.
+
+    Either the judge said so, or the transcript carries under 60% of the
+    reference's words — a length shortfall that large is a dropped tail, not
+    paraphrasing.
+    """
+    if judge_field(row, key, "failure_category") == "truncation":
+        return True
+    ref_words = len(metrics.normalize(row.get("reference", "")).split())
+    hyp_words = len(metrics.normalize(_model_entry(row, key).get("text", "")).split())
+    return bool(ref_words >= 5 and hyp_words < 0.6 * ref_words)
+
+
+def classify_cause(row: dict, key: str, lang: str | None = None) -> str:
+    """Assign one root cause to a scored row (only meaningful when WER > 0)."""
+    entry = _model_entry(row, key)
+    if "error" in row or not entry:
         return "correct"
-    fc = (r.get("judge") or {}).get("nemo_failure_category", "none")
-    if fc in ("numbers", "truncation"):
-        return "number error (real)"
-    if fc == "grammar":
-        return "grammar error (real)"
-    if fc == "phonetic_confusion":
-        return "phonetic error (real)"
-    ref, neo = r["reference_telugu"], r["nemo"]["telugu"]
-    if _DIGIT_RE.search(ref) and not _DIGIT_RE.search(neo):
+    if not entry.get("text"):
+        return "truncation (real)"
+    if (entry.get("wer") or 0) == 0:
+        return "correct"
+
+    fc = judge_field(row, key, "failure_category", "none")
+    if fc in _FAILURE_TO_CAUSE:
+        return _FAILURE_TO_CAUSE[fc]
+
+    ref, hyp = row.get("reference", ""), entry.get("text", "")
+    if metrics.surface_key(ref, lang) == metrics.surface_key(hyp, lang):
+        return "spacing/joiner (noise)"
+    if is_digit_format(row, key, lang):
         return "digit→words (format)"
-    if _strip_marks(ref).replace(" ", "") == _strip_marks(neo).replace(" ", ""):
-        return "spacing/ZWNJ (noise)"
     return "minor variant (noise)"
 
 
-def aggregate(results: list[dict]) -> dict:
-    """Compute all summary statistics from the per-sentence result records."""
+def is_digit_format(row: dict, key: str, lang: str | None = None) -> bool:
+    """True when the reference used a numeral and the transcript spelled it out.
+
+    Tested against NORMALIZED text so a numeral written in the language's own
+    digits (౨౦ / ୨୦ / ২০) reads as a numeral rather than as words — those fold to
+    ASCII and are not a divergence at all.
+    """
+    ref = metrics.normalize(row.get("reference", ""), lang)
+    hyp = metrics.normalize(_model_entry(row, key).get("text", ""), lang)
+    return bool(_DIGIT_RE.search(ref) and hyp and not _DIGIT_RE.search(hyp))
+
+
+def is_joiner_noise(row: dict, key: str, lang: str | None) -> bool:
+    entry = _model_entry(row, key)
+    if not entry.get("text") or (entry.get("wer") or 0) == 0:
+        return False
+    return metrics.surface_key(row.get("reference", ""), lang) == metrics.surface_key(
+        entry["text"], lang
+    )
+
+
+# ── aggregation ──────────────────────────────────────────────────────────────
+def resolve_model_keys(results: list[dict]) -> list[str]:
+    """Model keys present in the data, in registry order (stable colours)."""
+    seen: list[str] = []
+    for r in results:
+        for k in (r.get("models") or {}):
+            if k not in seen:
+                seen.append(k)
+    known = [k for k in config.MODELS if k in seen]
+    return known + [k for k in seen if k not in config.MODELS]
+
+
+def aggregate(
+    results: list[dict], lang: str | None = None, model_keys: list[str] | None = None
+) -> dict:
+    """Compute every summary statistic from the per-sentence result records."""
     mt = config.MEANING_THRESHOLD
     ok = [r for r in results if "error" not in r]
     errors = [r for r in results if "error" in r]
 
-    nemo_wer = [r["nemo"]["wer"] for r in ok]
-    nemo_cer = [r["nemo"]["cer"] for r in ok]
-    sarvam_wer = [r["sarvam"]["wer"] for r in ok]
-    sarvam_cer = [r["sarvam"]["cer"] for r in ok]
+    if lang is None:
+        lang = next((r.get("language") for r in ok if r.get("language")), None)
+    if model_keys is None:
+        model_keys = resolve_model_keys(ok)
 
-    def _wins(rows):
-        nw = sw = ties = 0
-        for r in rows:
-            a, b = r["nemo"]["wer"], r["sarvam"]["wer"]
-            if abs(a - b) < 1e-9:
-                ties += 1
-            elif a < b:
-                nw += 1
-            else:
-                sw += 1
-        return nw, sw, ties
+    per_model: dict[str, dict] = {}
+    for key in model_keys:
+        rows = [r for r in ok if _model_entry(r, key)]
+        cfg = config.MODELS.get(key, {})
+        entries = [_model_entry(r, key) for r in rows]
 
-    nemo_wins, sarvam_wins, ties = _wins(ok)
+        wers = [e.get("wer") for e in entries]
+        cers = [e.get("cer") for e in entries]
+        scores = [judge_score(r, key) for r in rows]
+        asr_secs = [e.get("asr_sec") for e in entries]
+        bt_secs = [e.get("backtranslate_sec") for e in entries]
+        rtfs = [
+            (e.get("asr_sec") / r["audio_duration_sec"])
+            for r, e in zip(rows, entries)
+            if e.get("asr_sec") is not None and (r.get("audio_duration_sec") or 0) > 0
+        ]
 
-    judged = [r for r in ok if r.get("judge")]
-    nemo_scores = [r["judge"]["nemo_score"] for r in judged]
-    sarvam_scores = [r["judge"]["sarvam_score"] for r in judged]
+        # Per-category breakdown.
+        per_category: dict[str, dict] = {}
+        for cat in config.CATEGORIES:
+            crows = [r for r in rows if cat in (r.get("categories") or [])]
+            if not crows:
+                continue
+            per_category[cat] = {
+                "count": len(crows),
+                "wer": _mean([_model_entry(r, key).get("wer") for r in crows]),
+                "cer": _mean([_model_entry(r, key).get("cer") for r in crows]),
+                "score": _mean([judge_score(r, key) for r in crows]),
+                "preserve": _preserve_rate([judge_score(r, key) for r in crows], mt),
+            }
 
-    # ── Meaning-preserving rate (the headline metric) ──────────────────────────
-    m_nemo = _preserve_rate(nemo_scores, mt)
-    m_sarvam = _preserve_rate(sarvam_scores, mt)
-    meaning = {
-        "threshold": mt,
-        "nemo": m_nemo,
-        "sarvam": m_sarvam,
-        "delta": (round(m_nemo - m_sarvam, 4) if m_nemo is not None and m_sarvam is not None else None),
-    }
+        # The worst category drives the robustness score. Require a few sentences
+        # so a single unlucky one-sentence bucket cannot define the verdict; fall
+        # back to all categories when the run is too small for that (--n 3).
+        candidates = {
+            c: v["preserve"] for c, v in per_category.items()
+            if v["preserve"] is not None and v["count"] >= 3
+        }
+        if not candidates:
+            candidates = {
+                c: v["preserve"] for c, v in per_category.items()
+                if v["preserve"] is not None
+            }
+        worst_cat, worst_rate = (None, None)
+        if candidates:
+            worst_cat = min(candidates, key=lambda c: candidates[c])
+            worst_rate = candidates[worst_cat]
 
-    def _subset_accuracy(cat):
-        rows = [r for r in judged if cat in r.get("categories", [])]
-        return {
+        # Per acoustic/channel condition — the robustness view the paper scores.
+        per_condition: dict[str, dict] = {}
+        for cond in list(config.CONDITIONS) + ["real"]:
+            crows = [r for r in rows if r.get("condition") == cond]
+            if not crows:
+                continue
+            per_condition[cond] = {
+                "count": len(crows),
+                "wer": _mean([_model_entry(r, key).get("wer") for r in crows]),
+                "cer": _mean([_model_entry(r, key).get("cer") for r in crows]),
+            }
+
+        def _subset_preserve(category):
+            crows = [r for r in rows if category in (r.get("categories") or [])]
+            return _preserve_rate([judge_score(r, key) for r in crows], mt)
+
+        causes = collections.Counter(classify_cause(r, key, lang) for r in rows)
+        failures = collections.Counter(
+            judge_field(r, key, "failure_category", "none") or "none" for r in rows
+        )
+        real = sum(v for c, v in causes.items() if c in REAL_CAUSES)
+        noise = sum(v for c, v in causes.items() if c not in REAL_CAUSES and c != "correct")
+
+        per_model[key] = {
+            "key": key,
+            "label": cfg.get("label", key),
+            "colour": cfg.get("colour", "#2a78d6"),
+            "colour_dark": cfg.get("colour_dark", cfg.get("colour", "#3987e5")),
+            "note": cfg.get("note", ""),
             "count": len(rows),
-            "nemo": _preserve_rate([r["judge"]["nemo_score"] for r in rows], mt),
-            "sarvam": _preserve_rate([r["judge"]["sarvam_score"] for r in rows], mt),
+            "mean_wer": _mean(wers),
+            "median_wer": _median(wers),
+            "mean_cer": _mean(cers),
+            "mean_score": _mean(scores),
+            "preserve_rate": _preserve_rate(scores, mt),
+            "number_accuracy": _subset_preserve("has_number"),
+            "entity_accuracy": _subset_preserve("named_entity"),
+            "empty_rate": _rate([not e.get("text") for e in entries]),
+            "truncation_rate": _rate([is_truncated(r, key) for r in rows]),
+            "digit_format_rate": _rate([is_digit_format(r, key, lang) for r in rows]),
+            "zwnj_noise_rate": _rate([is_joiner_noise(r, key, lang) for r in rows]),
+            "median_asr_sec": _median(asr_secs),
+            "p95_asr_sec": _pctl(asr_secs),
+            "mean_asr_sec": _mean(asr_secs),
+            "median_backtranslate_sec": _median(bt_secs),
+            "median_rtf": _median(rtfs),
+            "p95_rtf": _pctl(rtfs),
+            "word_accuracy": _mean([e.get("word_accuracy") for e in entries]),
+            "script_accuracy": _mean([e.get("script_accuracy") for e in entries]),
+            "unk_rate": _mean([e.get("unk_rate") for e in entries]),
+            "exact_match_rate": _rate([e.get("exact_match") for e in entries]),
+            "per_category": per_category,
+            "per_condition": per_condition,
+            "worst_category": worst_cat,
+            "worst_category_rate": worst_rate,
+            "failure_distribution": {
+                c: failures.get(c, 0) for c in config.FAILURE_CATEGORIES
+            },
+            "cause_distribution": {c: causes.get(c, 0) for c in CAUSES},
+            "perfect": causes.get("correct", 0),
+            "real_errors": real,
+            "noise_errors": noise,
         }
 
-    number_accuracy = _subset_accuracy("has_number")
-    entity_accuracy = _subset_accuracy("named_entity")
+    # Pairwise head-to-head on WER, for the glance table.
+    head_to_head: dict[str, dict] = {}
+    for a in model_keys:
+        for b in model_keys:
+            if a >= b:
+                continue
+            wins = losses = ties = 0
+            for r in ok:
+                ea, eb = _model_entry(r, a), _model_entry(r, b)
+                if not ea or not eb or ea.get("wer") is None or eb.get("wer") is None:
+                    continue
+                if abs(ea["wer"] - eb["wer"]) < 1e-9:
+                    ties += 1
+                elif ea["wer"] < eb["wer"]:
+                    wins += 1
+                else:
+                    losses += 1
+            head_to_head[f"{a}|{b}"] = {
+                "a": a, "b": b, "a_wins": wins, "b_wins": losses, "ties": ties,
+            }
 
-    # ── Per-category robustness ────────────────────────────────────────────────
-    per_category: dict[str, dict] = {}
-    for cat in config.CATEGORIES:
-        members = [r for r in ok if cat in r.get("categories", [])]
-        if not members:
-            continue
-        cat_judged = [r for r in members if r.get("judge")]
-        c_nw, c_sw, c_ties = _wins(members)
-        per_category[cat] = {
-            "count": len(members),
-            "nemo_wer": _mean([r["nemo"]["wer"] for r in members]),
-            "sarvam_wer": _mean([r["sarvam"]["wer"] for r in members]),
-            "nemo_score": _mean([r["judge"]["nemo_score"] for r in cat_judged]),
-            "sarvam_score": _mean([r["judge"]["sarvam_score"] for r in cat_judged]),
-            "nemo_preserve": _preserve_rate([r["judge"]["nemo_score"] for r in cat_judged], mt),
-            "sarvam_preserve": _preserve_rate([r["judge"]["sarvam_score"] for r in cat_judged], mt),
-            "nemo_wins": c_nw,
-            "sarvam_wins": c_sw,
-            "ties": c_ties,
-            # semantic error = 1 - judge/100, comparable in scale to WER
-            "nemo_sem_err": (round(1 - _mean([r["judge"]["nemo_score"] for r in cat_judged]) / 100, 4)
-                             if cat_judged else None),
-        }
+    # Shared pipeline stages — one value per sentence, not per model.
+    stage_names = ["reference_sec", "tts_sec", "tts_synthesis_sec", "preprocess_sec",
+                   "judge_sec",
+                   "gpu_wait_sec", "total_sec"]
+    latency_stages = {}
+    for stage in stage_names:
+        vals = [(r.get("latency") or {}).get(stage) for r in ok]
+        if _clean(vals):
+            latency_stages[stage] = {"median": _median(vals), "p95": _pctl(vals)}
 
-    failure_dist: dict[str, int] = {c: 0 for c in config.FAILURE_CATEGORIES}
-    for r in judged:
-        fc = r["judge"].get("nemo_failure_category", "none")
-        failure_dist[fc] = failure_dist.get(fc, 0) + 1
-
-    # Root-cause split across all error rows → the meaning-vs-surface reframe.
-    error_rows = [r for r in ok if r["nemo"]["wer"] > 0]
-    cause_dist = collections.Counter(classify_cause(r) for r in error_rows)
-    real = sum(v for k, v in cause_dist.items() if "(real)" in k)
-    noise = sum(v for k, v in cause_dist.items() if "noise" in k or "format" in k)
-
-    scatter = [
-        {"confidence": r["nemo"]["confidence"], "wer": r["nemo"]["wer"]}
-        for r in ok if r["nemo"].get("confidence")  # non-zero only
-    ]
-
-    return {
-        "total": len(results), "succeeded": len(ok), "errored": len(errors),
-        "nemo": {"mean_wer": _mean(nemo_wer), "median_wer": _median(nemo_wer),
-                 "mean_cer": _mean(nemo_cer), "mean_score": _mean(nemo_scores)},
-        "sarvam": {"mean_wer": _mean(sarvam_wer), "median_wer": _median(sarvam_wer),
-                   "mean_cer": _mean(sarvam_cer), "mean_score": _mean(sarvam_scores)},
-        "head_to_head": {"nemo_wins": nemo_wins, "sarvam_wins": sarvam_wins, "ties": ties,
-                         "nemo_win_rate": round(nemo_wins / len(ok), 3) if ok else None},
-        "meaning": meaning,
-        "number_accuracy": number_accuracy,
-        "entity_accuracy": entity_accuracy,
-        "per_category": per_category,
-        "failure_distribution": failure_dist,
-        "reframe": {
-            "error_rows": len(error_rows), "perfect": len(ok) - len(error_rows),
-            "real": real, "noise": noise,
-            "semantic_accuracy": _mean(nemo_scores),
-            "cause_distribution": dict(cause_dist),
-            "confidence_dead": len(scatter) == 0,
+    agg = {
+        "language": lang,
+        "language_name": config.lang_name(lang) if lang in config.LANGUAGES else (lang or "—"),
+        "total": len(results),
+        "succeeded": len(ok),
+        "errored": len(errors),
+        "model_keys": model_keys,
+        "per_model": per_model,
+        "head_to_head": head_to_head,
+        "latency_stages": latency_stages,
+        "audio_duration": {
+            "median": _median([r.get("audio_duration_sec") for r in ok]),
+            "total": round(sum(_clean([r.get("audio_duration_sec") for r in ok])), 1),
         },
-        "scatter": scatter,
+        "meaning_threshold": mt,
         "caveat": CAVEAT,
     }
+    return agg
 
 
-# ── HTML dashboard rendering ──────────────────────────────────────────────────
+# ── production-readiness evidence (report §5-§13) ────────────────────────────
+def build_evidence(rows: list[dict], model_key: str) -> dict:
+    """Assemble everything the readiness score and the paper need, for one model.
 
-def _esc(x) -> str:
-    return html.escape(str(x)) if x is not None else ""
+    Deliberately one function producing one dict: §13's score, §16's findings and the
+    paper's tables must all cite the same numbers, and recomputing statistics in a
+    second place is how a report ends up contradicting itself.
+    """
+    from . import confidence as conf_mod
+    from . import erroranalysis as ea
+    from . import sysmetrics
+
+    ok = [r for r in rows if "error" not in r and _model_entry(r, model_key)]
+
+    def _wers(subset):
+        return [_model_entry(r, model_key)["wer"] for r in subset
+                if _model_entry(r, model_key).get("wer") is not None]
+
+    def _block(subset):
+        wers = _wers(subset)
+        cers = [_model_entry(r, model_key).get("cer") for r in subset]
+        refs = [r.get("reference", "") for r in subset]
+        hyps = [_model_entry(r, model_key).get("text", "") for r in subset]
+        lang = next((r.get("language") for r in subset if r.get("language")), None)
+        if not wers:
+            return {"n": len(subset), "mean_wer": None}
+        corpus = metrics.corpus_scores(refs, hyps, lang)
+        return {
+            "n": len(subset),
+            "mean_wer": _mean(wers),
+            "median_wer": _median(wers),
+            "mean_cer": _mean(cers),
+            "sentence_accuracy": metrics.sentence_accuracy(refs, hyps, lang),
+            "word_accuracy": _mean([_model_entry(r, model_key).get("word_accuracy")
+                                    for r in subset]),
+            "script_accuracy": _mean([_model_entry(r, model_key).get("script_accuracy")
+                                      for r in subset]),
+            "unk_rate": _mean([_model_entry(r, model_key).get("unk_rate")
+                               for r in subset]),
+            "bleu": corpus["bleu"],
+            "chrf": corpus["chrf"],
+        }
+
+    tracks = {t: _block([r for r in ok if r.get("track") == t])
+              for t in ("A", "B") if any(r.get("track") == t for r in ok)}
+    languages = {}
+    for lang in sorted({r.get("language") for r in ok if r.get("language")}):
+        subset = [r for r in ok if r.get("language") == lang]
+        block = _block(subset)
+        block["latency"] = sysmetrics.summarise(subset, model_key)
+        block["confidence"] = conf_mod.analyse(subset, model_key)
+        block["errors"] = ea.analyse(subset, model_key)
+        block["robustness"] = ea.robustness(subset, model_key)
+        block["speakers"] = ea.by_speaker(subset, model_key)
+        languages[lang] = block
+
+    errors = ea.analyse(ok, model_key)
+    latency = sysmetrics.summarise(ok, model_key)
+    conf = conf_mod.analyse(ok, model_key)
+
+    # Flatten the confidence payload into the shape rubric/findings expect.
+    conf_flat = {"available": conf["availability"]["usable"],
+                 "reason": conf["availability"]["reason"]}
+    if conf["availability"]["usable"]:
+        conf_flat.update({
+            "ece": conf["calibration"].get("ece"),
+            "verdict": conf["calibration"].get("verdict"),
+            "overconfident": conf["calibration"].get("overconfident"),
+            "discriminates": conf["separation"].get("discriminates"),
+            "gap": conf["separation"].get("gap"),
+            "mean_confidence_correct": conf["separation"].get("mean_confidence_correct"),
+            "mean_confidence_incorrect": conf["separation"].get(
+                "mean_confidence_incorrect"),
+            "high_confidence_failure_rate": conf["tails"].get(
+                "high_confidence_failure_rate"),
+            "low_confidence_correct_rate": conf["tails"].get(
+                "low_confidence_correct_rate"),
+        })
+
+    cat = errors["catastrophic"]
+    evidence = {
+        "model": model_key,
+        "label": config.MODELS.get(model_key, {}).get("label", model_key),
+        "scored": len(ok),
+        "errored": len([r for r in rows if "error" in r]),
+        "accuracy": tracks,
+        "overall": _block(ok),
+        "languages": languages,
+        "latency": latency,
+        "resources": latency,          # sysmetrics.summarise carries both
+        "confidence": conf_flat,
+        "confidence_detail": conf,
+        "errors": errors,
+        "robustness": ea.robustness(ok, model_key),
+        "speakers": ea.by_speaker(ok, model_key),
+        "failure_modes": {
+            "catastrophic_rate": errors["catastrophic_rate"],
+            "breakdown": {k: v["count"] for k, v in cat.items()},
+            "detail": cat,
+        },
+    }
+    evidence["score"] = rubric.score_readiness(evidence)
+    evidence["findings"] = rubric.derive_findings(evidence, evidence["score"])
+    return evidence
 
 
-def _fmt(x, pct=False):
-    if x is None:
+def build_all(rows: list[dict], model_keys: list[str] | None = None) -> dict:
+    """Evidence for every subject model, plus the cross-model view §11 and §15 need.
+
+    Only models with at least one scored row get an evidence block: a model that was never
+    run has nothing to describe, and inventing an empty block would let a downstream table
+    render zeros that look like measurements. `provenance.py` is what reports its absence.
+    """
+    if model_keys is None:
+        model_keys = [k for k in config.SUBJECT_KEYS if k in resolve_model_keys(rows)]
+
+    per_model = {}
+    for key in model_keys:
+        if any(_model_entry(r, key) for r in rows if "error" not in r):
+            per_model[key] = build_evidence(rows, key)
+
+    findings_by_model = {k: ev.get("findings") or [] for k, ev in per_model.items()}
+    return {
+        "models": list(per_model),
+        "per_model": per_model,
+        "scores": {k: ev["score"] for k, ev in per_model.items()},
+        # Merged so an issue shared by all three reads as one family-level finding
+        # rather than the same note three times.
+        "findings": rubric.merge_findings(findings_by_model),
+        "languages": sorted({r.get("language") for r in rows
+                             if r.get("language") and "error" not in r}),
+    }
+
+
+# ── formatting helpers ───────────────────────────────────────────────────────
+def _e(s) -> str:
+    return html.escape(str(s if s is not None else ""), quote=True)
+
+
+def _pc(v, dp=0) -> str:
+    return "—" if v is None else f"{v * 100:.{dp}f}%"
+
+
+def _secs(v) -> str:
+    if v is None:
         return "—"
-    return f"{x * 100:.1f}%" if pct else f"{x}"
+    return f"{v * 1000:.0f} ms" if v < 1 else f"{v:.2f} s"
 
 
-def _kpi(label, nemo, sarvam, higher_better=True):
-    """A verdict tile: Neo's value large, Sarvam's beneath, plus the signed lead."""
-    nv, sv = _fmt(nemo, True), _fmt(sarvam, True)
-    if nemo is None or sarvam is None:
-        badge = "<span class='delta tie'>no judge data</span>"
-    elif abs(nemo - sarvam) < 1e-9:
-        badge = "<span class='delta tie'>■ dead heat</span>"
-    else:
-        gap = abs(nemo - sarvam) * 100
-        neo_better = (nemo > sarvam) if higher_better else (nemo < sarvam)
-        cls = "good" if neo_better else "bad"
-        who = "Neo leads" if neo_better else "Sarvam leads"
-        arrow = "▲" if neo_better else "▼"
-        badge = f"<span class='delta {cls}'>{arrow} {who} by {gap:.1f} pts</span>"
-    return (f"<div class='card'><div class='klabel'>{_esc(label)}</div>"
-            f"<div class='kval nemo'>{nv}</div>"
-            f"<div class='kcmp'><span class='dot sarvam'></span>Sarvam {sv} {badge}</div></div>")
+def _rtf(v) -> str:
+    """Real-time factor, e.g. "0.42x". Em dash when unmeasured."""
+    return "—" if v is None else f"{v:.2f}x"
 
 
-def _winrate_card(h2h):
-    return (f"<div class='card'><div class='klabel'>Neo WER win rate</div>"
-            f"<div class='kval nemo'>{_fmt(h2h['nemo_win_rate'], True)}</div>"
-            f"<div class='kcmp'>Neo {h2h['nemo_wins']} · Sarvam {h2h['sarvam_wins']} · "
-            f"{h2h['ties']} ties (lower WER)</div></div>")
+def _cat_label(cat: str) -> str:
+    return cat.replace("_", " ")
 
 
-def _nice_top(max_v):
-    """Round a fractional max up to a clean axis top (nearest 10%), min 10%."""
-    return max(0.1, math.ceil(max(max_v, 0.001) * 10) / 10)
 
 
-def _hbars_svg(rows, top, w=640, row_h=22, gap=26, pad_l=150, pad_r=56, pad_t=26, pad_b=10):
-    """Generic horizontal bar chart. rows = [(label, sublabel, value, css_class), ...]."""
-    if not rows:
-        return "<p class='muted'>No data.</p>"
-    h = pad_t + pad_b + len(rows) * (row_h + gap)
-    plot_w = w - pad_l - pad_r
-    parts, ticks = [], 4
-    for t in range(ticks + 1):
-        gx = pad_l + plot_w * t / ticks
-        parts.append(f"<line x1='{gx:.1f}' y1='{pad_t - 4}' x2='{gx:.1f}' y2='{h - pad_b}' class='grid'/>")
-        parts.append(f"<text x='{gx:.1f}' y='{pad_t - 10}' class='axlabel' text-anchor='middle'>{top * t / ticks * 100:.0f}%</text>")
-    for i, (label, sub, val, cls) in enumerate(rows):
-        y = pad_t + i * (row_h + gap)
-        v = val or 0
-        bw = v / top * plot_w
-        parts.append(
-            f"<text x='{pad_l - 12}' y='{y + row_h * 0.55:.1f}' class='rowlabel'>{_esc(label)}</text>"
-            + (f"<text x='{pad_l - 12}' y='{y + row_h * 0.55 + 14:.1f}' class='rowsub'>{_esc(sub)}</text>" if sub else "")
-            + f"<rect x='{pad_l}' y='{y}' width='{max(bw, 1):.1f}' height='{row_h}' rx='4' class='{cls}'/>"
-            + f"<text x='{pad_l + max(bw, 1) + 8:.1f}' y='{y + row_h * 0.72:.1f}' class='barval'>{_fmt(val, True)}</text>"
-        )
-    return (f"<svg viewBox='0 0 {w} {h}' class='chart' preserveAspectRatio='xMinYMin meet' role='img'>"
-            f"{''.join(parts)}</svg>")
+# ── SVG chart primitives ─────────────────────────────────────────────────────
+def _bar_path(x: float, y: float, w: float, h: float, r: float = 4.0) -> str:
+    """A bar with its data-end rounded and its baseline end square.
 
-
-def _category_bars_svg(per_category) -> str:
-    """Mean WER by category, Neo vs Sarvam, as paired horizontal bars."""
-    cats = [c for c in config.CATEGORIES if c in per_category]
-    if not cats:
-        return "<p class='muted'>No category data.</p>"
-    vals = []
-    for c in cats:
-        vals += [per_category[c].get("nemo_wer") or 0, per_category[c].get("sarvam_wer") or 0]
-    top = _nice_top(max(vals + [0.01]))
-    row_h, gap, pair_gap, pad_l, pad_r, pad_t, pad_b = 15, 24, 5, 150, 56, 26, 10
-    w = 640
-    block = row_h * 2 + pair_gap
-    h = pad_t + pad_b + len(cats) * (block + gap)
-    plot_w = w - pad_l - pad_r
-    parts, ticks = [], 4
-    for t in range(ticks + 1):
-        gx = pad_l + plot_w * t / ticks
-        parts.append(f"<line x1='{gx:.1f}' y1='{pad_t - 4}' x2='{gx:.1f}' y2='{h - pad_b}' class='grid'/>")
-        parts.append(f"<text x='{gx:.1f}' y='{pad_t - 10}' class='axlabel' text-anchor='middle'>{top * t / ticks * 100:.0f}%</text>")
-    for i, c in enumerate(cats):
-        y = pad_t + i * (block + gap)
-        a = per_category[c].get("nemo_wer") or 0
-        b = per_category[c].get("sarvam_wer") or 0
-        aw, bw = a / top * plot_w, b / top * plot_w
-        winner = "Neo" if a < b - 1e-9 else ("Sarvam" if b < a - 1e-9 else "tie")
-        parts.append(
-            f"<text x='{pad_l - 12}' y='{y + row_h * 0.7:.1f}' class='rowlabel'>{_esc(c)}</text>"
-            f"<text x='{pad_l - 12}' y='{y + row_h * 0.7 + 14:.1f}' class='rowsub'>n={per_category[c]['count']} · {winner} wins</text>"
-            f"<rect x='{pad_l}' y='{y}' width='{max(aw, 1):.1f}' height='{row_h}' rx='3' class='b-nemo'/>"
-            f"<text x='{pad_l + max(aw, 1) + 6:.1f}' y='{y + row_h * 0.8:.1f}' class='barval'>{_fmt(a, True)}</text>"
-            f"<rect x='{pad_l}' y='{y + row_h + pair_gap}' width='{max(bw, 1):.1f}' height='{row_h}' rx='3' class='b-sarvam'/>"
-            f"<text x='{pad_l + max(bw, 1) + 6:.1f}' y='{y + row_h + pair_gap + row_h * 0.8:.1f}' class='barval'>{_fmt(b, True)}</text>"
-        )
-    return (f"<svg viewBox='0 0 {w} {h}' class='chart' preserveAspectRatio='xMinYMin meet' role='img'>"
-            f"{''.join(parts)}</svg>")
-
-
-def _wer_vs_meaning_svg(agg) -> str:
-    """Two bars: Neo's raw WER vs the meaning it actually lost — the gap is noise."""
-    nwer = agg["nemo"]["mean_wer"] or 0
-    sem = agg["reframe"]["semantic_accuracy"]
-    meaning_lost = (1 - sem / 100) if sem is not None else 0
-    top = _nice_top(max(nwer, meaning_lost, 0.01))
-    rows = [
-        ("Raw word-error rate", "what WER reports", nwer, "b-nemo"),
-        ("Meaning actually lost", "1 − judge score", meaning_lost, "b-crit"),
-    ]
-    return _hbars_svg(rows, top, row_h=26, gap=30)
-
-
-def _hist_svg(results: list[dict]) -> str:
-    """Grouped WER histogram, Neo vs Sarvam, over 0–100% buckets."""
-    ok = [r for r in results if "error" not in r]
-    if not ok:
-        return "<p class='muted'>No data.</p>"
-    labels = [f"{i * 10}" for i in range(10)] + ["100+"]
-    nemo_bins = [0] * 11
-    sarvam_bins = [0] * 11
-
-    def _bin(v):
-        return min(int(v * 10), 10)
-
-    for r in ok:
-        nemo_bins[_bin(r["nemo"]["wer"])] += 1
-        sarvam_bins[_bin(r["sarvam"]["wer"])] += 1
-    w, h, pad_l, pad_b, pad_t = 640, 250, 30, 40, 16
-    n = len(labels)
-    max_v = max(nemo_bins + sarvam_bins + [1])
-    plot_w = w - pad_l - 12
-    plot_h = h - pad_b - pad_t
-    slot = plot_w / n
-    bw = slot / 2 - 3
-    parts = []
-    for t in range(4 + 1):
-        gy = pad_t + plot_h * t / 4
-        parts.append(f"<line x1='{pad_l}' y1='{gy:.1f}' x2='{w - 6}' y2='{gy:.1f}' class='grid'/>")
-        parts.append(f"<text x='{pad_l - 6}' y='{gy + 3:.1f}' class='axlabel' text-anchor='end'>{max_v * (4 - t) / 4:.0f}</text>")
-    parts.append(f"<line x1='{pad_l}' y1='{h - pad_b}' x2='{w - 6}' y2='{h - pad_b}' class='axis'/>")
-    for i in range(n):
-        x0 = pad_l + i * slot + 3
-        nh = nemo_bins[i] / max_v * plot_h
-        sh = sarvam_bins[i] / max_v * plot_h
-        parts.append(
-            f"<rect x='{x0:.1f}' y='{h - pad_b - nh:.1f}' width='{bw:.1f}' height='{nh:.1f}' rx='2' class='b-nemo'/>"
-            f"<rect x='{x0 + bw + 2:.1f}' y='{h - pad_b - sh:.1f}' width='{bw:.1f}' height='{sh:.1f}' rx='2' class='b-sarvam'/>"
-            f"<text x='{x0 + bw:.1f}' y='{h - pad_b + 15}' class='axlabel' text-anchor='middle'>{labels[i]}</text>"
-        )
-    parts.append(f"<text x='{pad_l + plot_w / 2:.1f}' y='{h - 4}' class='axlabel' text-anchor='middle'>WER bucket (%) — bars to the left = better</text>")
-    return (f"<svg viewBox='0 0 {w} {h}' class='chart' preserveAspectRatio='xMinYMin meet' role='img'>"
-            f"{''.join(parts)}</svg>")
-
-
-def _category_table(per_category) -> str:
-    cats = [c for c in config.CATEGORIES if c in per_category]
-    if not cats:
+    Per the mark spec: 4px rounded data-end, square at the baseline. Degenerates
+    to a plain rect when the bar is shorter than the radius, so tiny values do not
+    render as a lopsided blob.
+    """
+    if w <= 0:
         return ""
-    head = ("<tr><th>Category</th><th class='num'>n</th><th class='num'>Neo WER</th>"
-            "<th class='num'>Sarvam WER</th><th class='num'>Neo meaning</th>"
-            "<th class='num'>Sarvam meaning</th><th>Winner</th></tr>")
-    body = []
-    for c in cats:
-        d = per_category[c]
-        a, b = d.get("nemo_wer"), d.get("sarvam_wer")
-        winner = ("Neo" if (a is not None and b is not None and a < b - 1e-9)
-                  else ("Sarvam" if (a is not None and b is not None and b < a - 1e-9) else "tie"))
-        wc = "win-nemo" if winner == "Neo" else ("win-sarvam" if winner == "Sarvam" else "muted")
-        body.append(
-            f"<tr><td>{_esc(c)}</td><td class='num'>{d['count']}</td>"
-            f"<td class='num'>{_fmt(a, True)}</td><td class='num'>{_fmt(b, True)}</td>"
-            f"<td class='num'>{_fmt(d.get('nemo_preserve'), True)}</td>"
-            f"<td class='num'>{_fmt(d.get('sarvam_preserve'), True)}</td>"
-            f"<td class='{wc}'>{winner}</td></tr>"
+    r = max(0.0, min(r, w / 2, h / 2))
+    if r <= 0.5:
+        return f"M{x:.1f},{y:.1f}h{w:.1f}v{h:.1f}h{-w:.1f}z"
+    return (
+        f"M{x:.1f},{y:.1f}"
+        f"h{w - r:.1f}a{r:.1f},{r:.1f} 0 0 1 {r:.1f},{r:.1f}"
+        f"v{h - 2 * r:.1f}a{r:.1f},{r:.1f} 0 0 1 {-r:.1f},{r:.1f}"
+        f"h{-(w - r):.1f}z"
+    )
+
+
+def _meaning_strip(agg: dict) -> str:
+    """Per model: a segmented bar splitting perfect / surface noise / real error.
+
+    Uses state colours (good / neutral / critical) because these are states rather
+    than identities, and every segment is labelled, so colour never carries it
+    alone. A 2px surface gap separates segments — no borders.
+    """
+    per_model, keys = agg["per_model"], agg["model_keys"]
+    rows = []
+    for k in keys:
+        s = per_model[k]
+        total = s["count"] or 1
+        perfect, noise, real = s["perfect"], s["noise_errors"], s["real_errors"]
+        segs = [
+            ("perfect", perfect, "Exact match", "ok"),
+            ("noise", noise, "Surface-form difference only", "na"),
+            ("real", real, "Genuine meaning loss", "bad"),
+        ]
+        bars = "".join(
+            f'<span class="seg seg-{cls}" style="flex:{max(n, 0)} 0 0" '
+            f'title="{_e(title)}: {n} of {total}"></span>'
+            for _name, n, title, cls in segs if n > 0
         )
-    return f"<table class='cattbl'><thead>{head}</thead><tbody>{''.join(body)}</tbody></table>"
+        legend = " · ".join(
+            f'<b>{n}</b> {_e(title.lower())}' for _n, n, title, _c in segs if n > 0
+        )
+        rows.append(
+            f'<div class="mstrip"><div class="mshead">'
+            f'<span class="mdot" style="background:var(--m-{_e(k)})"></span>'
+            f'{_e(s["label"])}</div>'
+            f'<div class="msbar">{bars}</div>'
+            f'<div class="mslegend">{legend or "no scored sentences"}</div></div>'
+        )
+    return "".join(rows)
 
 
-def _verdict(agg) -> str:
-    m, n, s, rf = agg["meaning"], agg["nemo"], agg["sarvam"], agg["reframe"]
-    if m["nemo"] is None:
-        return "Judge disabled for this run — semantic comparison unavailable."
-    parts = [
-        f"Neo preserves the meaning of <b>{_fmt(m['nemo'], True)}</b> of sentences, "
-        f"versus Sarvam's <b>{_fmt(m['sarvam'], True)}</b>."
-    ]
-    if n["mean_wer"] is not None and s["mean_wer"] is not None:
-        if s["mean_wer"] < n["mean_wer"]:
-            parts.append(
-                f"Sarvam posts a lower raw word-error rate ({_fmt(s['mean_wer'], True)} "
-                f"vs {_fmt(n['mean_wer'], True)}), but {rf['noise']} of Neo's {rf['error_rows']} "
-                f"flagged sentences are Telugu surface-form differences — not lost meaning."
-            )
-        else:
-            parts.append(
-                f"Neo also leads on raw word-error rate ({_fmt(n['mean_wer'], True)} "
-                f"vs {_fmt(s['mean_wer'], True)})."
-            )
-    return " ".join(parts)
-
-
-_CSS = """
+# ── stylesheet ───────────────────────────────────────────────────────────────
+# Kept as a module-level constant rather than inlined into an f-string: the CSS is
+# full of braces and escaping them inside a format string is a reliable source of
+# silent corruption. Same reason _TABLE_JS is separate.
+_CSS = r"""
+*{box-sizing:border-box}
 :root{
-  --page:#f4f3ee; --surface:#fbfaf7; --card:#ffffff;
-  --ink:#161d2b; --ink2:#52514e; --muted:#7c7a74;
-  --grid:#e7e6df; --axis:#c9c8c0; --border:rgba(11,11,11,.10);
-  --nemo:#1baf7a; --sarvam:#eb6834; --crit:#d03b3b;
-  --good:#0a7a28; --bad:#c0392b; --warn:#b8860b; --neutral:#7c7a74;
-  --shadow:0 1px 2px rgba(20,29,43,.06),0 6px 20px rgba(20,29,43,.05);
+  --surface:#faf7f4; --plane:#f3eee9; --card:#fffdfb;
+  --ink:#161310; --ink-2:#544c44; --muted:#8a8078;
+  --grid:#e6ded6; --rule:#d9cfc5; --border:rgba(22,19,16,.10);
+  --ok:#0ca30c; --warn:#fab219; --bad:#d03b3b; --na:#8a8078;
+  --ok-bg:#e6f5e6; --warn-bg:#fdf1d8; --bad-bg:#fae7e7; --na-bg:#eee9e4;
+  --accent:#c2410c;
 }
-@media (prefers-color-scheme: dark){
-  :root{
-    --page:#0f0f0e; --surface:#1a1a19; --card:#201f1d;
-    --ink:#f3f3ee; --ink2:#c3c2b7; --muted:#928f88;
-    --grid:#2c2c2a; --axis:#3a3a37; --border:rgba(255,255,255,.10);
-    --nemo:#199e70; --sarvam:#d95926; --crit:#e26a6a;
-    --good:#22b34a; --bad:#e26a6a; --warn:#e0a93a; --neutral:#928f88;
-    --shadow:none;
+@media (prefers-color-scheme:dark){
+  :root:where(:not([data-theme="light"])){
+    --surface:#17161a; --plane:#100f13; --card:#1e1d22;
+    --ink:#f7f5f2; --ink-2:#c3bdb5; --muted:#928a82;
+    --grid:#2c2a30; --rule:#3a373f; --border:rgba(255,255,255,.12);
+    --ok:#0ca30c; --warn:#fab219; --bad:#e05555; --na:#928a82;
+    --ok-bg:#14301a; --warn-bg:#3a2f12; --bad-bg:#3a1c1c; --na-bg:#26242a;
+    --accent:#eb6834;
   }
 }
-/* Explicit theme selection (viewer toggle) wins over the OS media query. */
-:root[data-theme="light"]{
-  --page:#f4f3ee; --surface:#fbfaf7; --card:#ffffff;
-  --ink:#161d2b; --ink2:#52514e; --muted:#7c7a74;
-  --grid:#e7e6df; --axis:#c9c8c0; --border:rgba(11,11,11,.10);
-  --nemo:#1baf7a; --sarvam:#eb6834; --crit:#d03b3b;
-  --good:#0a7a28; --bad:#c0392b; --warn:#b8860b; --neutral:#7c7a74;
-  --shadow:0 1px 2px rgba(20,29,43,.06),0 6px 20px rgba(20,29,43,.05);
-}
 :root[data-theme="dark"]{
-  --page:#0f0f0e; --surface:#1a1a19; --card:#201f1d;
-  --ink:#f3f3ee; --ink2:#c3c2b7; --muted:#928f88;
-  --grid:#2c2c2a; --axis:#3a3a37; --border:rgba(255,255,255,.10);
-  --nemo:#199e70; --sarvam:#d95926; --crit:#e26a6a;
-  --good:#22b34a; --bad:#e26a6a; --warn:#e0a93a; --neutral:#928f88;
-  --shadow:none;
+  --surface:#17161a; --plane:#100f13; --card:#1e1d22;
+  --ink:#f7f5f2; --ink-2:#c3bdb5; --muted:#928a82;
+  --grid:#2c2a30; --rule:#3a373f; --border:rgba(255,255,255,.12);
+  --ok:#0ca30c; --warn:#fab219; --bad:#e05555; --na:#928a82;
+  --ok-bg:#14301a; --warn-bg:#3a2f12; --bad-bg:#3a1c1c; --na-bg:#26242a;
+  --accent:#eb6834;
 }
-*{box-sizing:border-box;}
-body{margin:0;background:var(--page);color:var(--ink);
-  font:15px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
-  -webkit-font-smoothing:antialiased;}
-.page{max-width:1180px;margin:0 auto;padding:48px 32px 96px;}
-.te{font-family:'Nirmala UI','Noto Sans Telugu',system-ui,sans-serif;}
-header{margin-bottom:8px;}
-h1{margin:0 0 6px;font-size:30px;font-weight:700;letter-spacing:-.02em;line-height:1.15;}
-.sub{color:var(--ink2);margin:0;font-size:14px;}
-.sub b{color:var(--ink);font-weight:600;}
-.section{margin-top:64px;}
-.secnum{font-size:12px;font-weight:700;letter-spacing:.14em;color:var(--nemo);
-  text-transform:uppercase;display:block;margin-bottom:4px;}
-h2{margin:0 0 6px;font-size:22px;font-weight:700;letter-spacing:-.01em;}
-.lede{color:var(--ink2);margin:0 0 22px;max-width:70ch;font-size:14.5px;}
-.verdict{background:var(--surface);border:1px solid var(--border);border-radius:16px;
-  box-shadow:var(--shadow);padding:22px 26px;margin:20px 0 4px;font-size:16px;line-height:1.55;}
-.verdict b{color:var(--nemo);}
-.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:16px;margin-top:22px;}
-.card{background:var(--card);border:1px solid var(--border);border-radius:16px;
-  box-shadow:var(--shadow);padding:20px 22px;}
-.klabel{color:var(--muted);font-size:11.5px;text-transform:uppercase;letter-spacing:.07em;font-weight:600;}
-.kval{font-size:38px;font-weight:700;line-height:1.05;margin:8px 0 6px;letter-spacing:-.02em;}
-.kval.nemo{color:var(--nemo);}
-.kcmp{color:var(--ink2);font-size:13px;display:flex;align-items:center;flex-wrap:wrap;gap:6px;}
-.dot{width:9px;height:9px;border-radius:50%;display:inline-block;}
-.dot.sarvam{background:var(--sarvam);}
-.delta{font-size:11.5px;font-weight:600;padding:2px 9px;border-radius:20px;white-space:nowrap;}
-.delta.good{color:var(--good);background:color-mix(in srgb,var(--good) 14%,transparent);}
-.delta.bad{color:var(--bad);background:color-mix(in srgb,var(--bad) 14%,transparent);}
-.delta.tie{color:var(--muted);background:color-mix(in srgb,var(--muted) 14%,transparent);}
-.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:20px;}
-.panel{background:var(--card);border:1px solid var(--border);border-radius:16px;
-  box-shadow:var(--shadow);padding:22px 24px;}
-.panel h3{margin:0 0 4px;font-size:13px;color:var(--muted);font-weight:700;
-  text-transform:uppercase;letter-spacing:.06em;}
-.panel .note{color:var(--ink2);font-size:13px;margin:0 0 16px;}
-.chart{width:100%;height:auto;margin-top:4px;}
-.b-nemo{fill:var(--nemo);} .b-sarvam{fill:var(--sarvam);} .b-crit{fill:var(--crit);}
-.rowlabel{fill:var(--ink);font-size:12.5px;text-anchor:end;font-weight:600;}
-.rowsub{fill:var(--muted);font-size:10.5px;text-anchor:end;}
-.barval{fill:var(--ink2);font-size:11.5px;font-variant-numeric:tabular-nums;}
-.grid{stroke:var(--grid);stroke-width:1;}
-.axis{stroke:var(--axis);stroke-width:1;}
-.axlabel{fill:var(--muted);font-size:11px;font-variant-numeric:tabular-nums;}
-.legend{font-size:12.5px;color:var(--muted);margin:14px 0 0;display:flex;gap:18px;flex-wrap:wrap;}
-.legend span{display:inline-flex;align-items:center;gap:7px;}
-.legend i{width:12px;height:12px;border-radius:3px;display:inline-block;}
-.i-nemo{background:var(--nemo);} .i-sarvam{background:var(--sarvam);} .i-crit{background:var(--crit);}
-.strip{display:flex;flex-wrap:wrap;gap:14px;margin-top:8px;}
-.stat{background:var(--card);border:1px solid var(--border);border-radius:14px;
-  box-shadow:var(--shadow);padding:14px 18px;flex:1;min-width:150px;}
-.stat .n{font-size:26px;font-weight:700;letter-spacing:-.01em;}
-.stat .l{color:var(--muted);font-size:12px;margin-top:2px;}
-.stat.real .n{color:var(--crit);} .stat.noise .n{color:var(--ink2);} .stat.ok .n{color:var(--nemo);}
-.cattbl{width:100%;border-collapse:collapse;margin-top:20px;font-size:13px;}
-.cattbl th,.cattbl td{padding:9px 12px;text-align:left;border-bottom:1px solid var(--border);}
-.cattbl th{color:var(--muted);font-weight:600;font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;}
-.cattbl td.num,.cattbl th.num{text-align:right;font-variant-numeric:tabular-nums;}
-.win-nemo{color:var(--nemo);font-weight:700;} .win-sarvam{color:var(--sarvam);font-weight:700;}
-.caveat{color:var(--ink2);font-size:13px;margin:18px 0 0;padding:14px 18px;
-  background:color-mix(in srgb,var(--warn) 10%,var(--surface));
-  border:1px solid var(--border);border-left:3px solid var(--warn);border-radius:10px;}
-.controls{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:16px 0 14px;}
-.controls input[type=text],.controls select{background:var(--card);color:var(--ink);
-  border:1px solid var(--border);border-radius:10px;padding:9px 12px;font-size:13px;}
-.controls input[type=text]{min-width:240px;flex:1;}
-.controls label{color:var(--ink2);font-size:13px;display:flex;gap:7px;align-items:center;}
-.count{color:var(--muted);font-size:12.5px;margin-left:auto;}
-.wrap{overflow-x:auto;border:1px solid var(--border);border-radius:16px;box-shadow:var(--shadow);}
-table.data{width:100%;border-collapse:collapse;background:var(--card);}
-table.data th,table.data td{padding:12px 14px;text-align:left;border-bottom:1px solid var(--border);
-  vertical-align:top;font-size:13px;}
-table.data th{color:var(--muted);font-weight:600;cursor:default;white-space:nowrap;
-  position:sticky;top:0;background:var(--card);user-select:none;font-size:11.5px;
-  text-transform:uppercase;letter-spacing:.04em;}
-table.data th[data-k]{cursor:pointer;}
-table.data th[aria-sort=descending]::after{content:' ▾';color:var(--nemo);}
-table.data th[aria-sort=ascending]::after{content:' ▴';color:var(--nemo);}
-td.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;}
-td.en{max-width:210px;color:var(--ink);}
-td.te.ref{max-width:220px;color:var(--ink2);}
-td.te.ref audio{margin-top:8px;height:30px;width:170px;display:block;}
-td.mcell{max-width:290px;}
-td.mcell .te{color:var(--ink);}
-td.mcell .backen{color:var(--ink2);font-size:12px;margin-top:6px;font-style:italic;}
-td.why{max-width:230px;color:var(--ink2);font-size:12.5px;}
-.chip{display:inline-block;background:var(--surface);border:1px solid var(--border);
-  border-radius:20px;padding:2px 9px;margin:1px 3px 1px 0;font-size:11px;color:var(--muted);}
-.badges{margin-top:9px;display:flex;gap:6px;flex-wrap:wrap;}
-.badge{font-size:11px;font-weight:600;padding:2px 8px;border-radius:6px;
-  background:var(--surface);border:1px solid var(--border);color:var(--ink2);
-  font-variant-numeric:tabular-nums;}
-.badge.s-good{color:var(--good);border-color:color-mix(in srgb,var(--good) 40%,var(--border));}
-.badge.s-warn{color:var(--warn);border-color:color-mix(in srgb,var(--warn) 40%,var(--border));}
-.badge.s-bad{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 40%,var(--border));}
-.badge.w-better{color:var(--good);} .badge.w-worse{color:var(--bad);}
-.ins{background:color-mix(in srgb,var(--crit) 16%,transparent);
-  border-bottom:2px solid var(--crit);border-radius:2px;padding:0 1px;}
-.del{color:var(--muted);text-decoration:line-through;opacity:.8;margin-left:4px;}
-.muted{color:var(--muted);}
-audio{height:30px;}
+html{color-scheme:light dark}
+body{
+  margin:0; background:var(--plane); color:var(--ink);
+  font:15px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+.wrap{max-width:980px; margin:0 auto; padding:38px 22px 80px}
+a{color:var(--accent)}
+
+/* header */
+.eyebrow{font-size:11px; letter-spacing:.14em; text-transform:uppercase;
+  color:var(--accent); font-weight:600; margin:0 0 10px}
+h1{font-size:clamp(28px,4.4vw,44px); line-height:1.1; margin:0 0 16px;
+  letter-spacing:-.02em; font-weight:650}
+.meta{display:flex; flex-wrap:wrap; gap:8px 26px; padding-bottom:22px;
+  border-bottom:1px solid var(--rule); color:var(--muted); font-size:13px}
+.meta b{color:var(--ink-2); font-weight:600}
+.themetoggle{position:fixed; top:14px; right:14px; z-index:9;
+  background:var(--card); color:var(--ink-2); border:1px solid var(--border);
+  border-radius:999px; padding:7px 13px; font:inherit; font-size:12px; cursor:pointer}
+.themetoggle:hover{color:var(--ink)}
+
+/* sections */
+section{margin-top:52px}
+h2{font-size:12px; letter-spacing:.13em; text-transform:uppercase;
+  color:var(--muted); font-weight:600; margin:0 0 4px}
+h2 span{color:var(--ink)}
+.lede{color:var(--ink-2); margin:0 0 20px; max-width:66ch}
+.card{background:var(--card); border:1px solid var(--border); border-radius:14px;
+  padding:22px 24px; margin-bottom:18px; overflow:hidden}
+.card.tight{padding:6px 0 0}
+.scroll{overflow-x:auto; -webkit-overflow-scrolling:touch}
+
+/* tables */
+table{width:100%; border-collapse:collapse; font-size:14px}
+thead th{background:var(--plane); text-align:left; font-size:11px; font-weight:600;
+  letter-spacing:.07em; text-transform:uppercase; color:var(--ink-2);
+  padding:11px 14px; border-bottom:1px solid var(--rule); white-space:nowrap}
+tbody td{padding:11px 14px; border-bottom:1px solid var(--grid); vertical-align:top}
+tbody tr:last-child td{border-bottom:0}
+td.n,th.n{text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap}
+td.name{font-weight:600; white-space:nowrap}
+tr.total td{border-top:2px solid var(--accent); font-weight:650}
+.dim{color:var(--muted)}
+.mdot{display:inline-block; width:9px; height:9px; border-radius:50%;
+  margin-right:8px; vertical-align:baseline}
+
+/* chips */
+.chip{display:inline-block; padding:3px 11px; border-radius:999px;
+  font-size:12px; font-weight:600; white-space:nowrap}
+.chip.ok{background:var(--ok-bg); color:var(--ok)}
+.chip.warn{background:var(--warn-bg); color:#8a5b00}
+.chip.bad{background:var(--bad-bg); color:var(--bad)}
+.chip.na{background:var(--na-bg); color:var(--na)}
+@media (prefers-color-scheme:dark){
+  :root:where(:not([data-theme="light"])) .chip.warn{color:var(--warn)}
+}
+:root[data-theme="dark"] .chip.warn{color:var(--warn)}
+
+/* KPI tiles */
+.tiles{display:grid; gap:12px; grid-template-columns:repeat(auto-fit,minmax(168px,1fr))}
+.tile{background:var(--card); border:1px solid var(--border); border-radius:12px;
+  padding:15px 17px}
+.tile .k{font-size:11px; letter-spacing:.06em; text-transform:uppercase;
+  color:var(--muted); font-weight:600}
+.tile .v{font-size:27px; font-weight:650; margin-top:5px; letter-spacing:-.01em}
+.tile .sub{font-size:12px; color:var(--ink-2); margin-top:2px}
+
+/* charts */
+svg{display:block; width:100%; height:auto; overflow:visible}
+.grid{stroke:var(--grid); stroke-width:1}
+.baseline{stroke:var(--rule); stroke-width:1}
+.threshold{stroke:var(--bad); stroke-width:1}
+.thlabel{fill:var(--bad); font-size:10px; font-weight:600}
+.tick{fill:var(--muted); font-size:10px; font-variant-numeric:tabular-nums}
+.axlabel{fill:var(--ink-2); font-size:12px}
+.axlabel .dim{fill:var(--muted); font-size:11px}
+.vlabel{fill:var(--ink-2); font-size:11px; font-variant-numeric:tabular-nums}
+.legend{display:flex; flex-wrap:wrap; gap:8px 20px; margin:2px 0 16px;
+  font-size:12px; color:var(--ink-2)}
+.lg i{display:inline-block; width:11px; height:11px; border-radius:3px;
+  margin-right:7px; vertical-align:-1px}
+
+/* meaning strip */
+.mstrip{margin-bottom:20px}
+.mstrip:last-child{margin-bottom:4px}
+.mshead{font-weight:600; font-size:14px; margin-bottom:8px}
+.msbar{display:flex; gap:2px; height:16px; border-radius:4px; overflow:hidden}
+.seg{display:block; min-width:3px}
+.seg-ok{background:var(--ok)} .seg-na{background:var(--na)} .seg-bad{background:var(--bad)}
+.mslegend{font-size:12px; color:var(--ink-2); margin-top:7px}
+.mslegend b{color:var(--ink); font-variant-numeric:tabular-nums}
+
+/* callout */
+.callout{display:flex; gap:16px; align-items:center; background:var(--card);
+  border:1px solid var(--border); border-left:4px solid var(--accent);
+  border-radius:12px; padding:18px 22px; margin-top:18px}
+.callout .rank{flex:0 0 40px; width:40px; height:40px; border-radius:50%;
+  background:var(--accent); color:#fff; display:flex; align-items:center;
+  justify-content:center; font-weight:650; font-size:19px}
+.callout .k{font-size:11px; letter-spacing:.12em; text-transform:uppercase;
+  color:var(--accent); font-weight:600}
+.callout .v{font-size:20px; font-weight:650; margin-top:2px}
+.note{font-size:13px; color:var(--ink-2); border-left:3px solid var(--rule);
+  padding:2px 0 2px 14px; margin:16px 0 0}
+
+/* sentence table */
+.controls{display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-bottom:14px}
+.controls input[type=search],.controls select{
+  background:var(--card); color:var(--ink); border:1px solid var(--border);
+  border-radius:9px; padding:9px 12px; font:inherit; font-size:13px}
+.controls input[type=search]{flex:1 1 240px; min-width:180px}
+.controls label{display:flex; gap:7px; align-items:center; font-size:13px;
+  color:var(--ink-2); cursor:pointer}
+#count{font-size:13px; color:var(--muted); margin-left:auto}
+/* The sentence table holds several columns of Indic script, which wraps badly in
+   a narrow column. Give it a floor width and let the card scroll horizontally
+   rather than squeezing the reference into a tall ribbon. */
+#tbl{min-width:1060px}
+#tbl th:nth-child(1){width:38px}
+#tbl th:nth-child(2){width:18%}
+#tbl th:nth-child(3){width:22%}
+#tbl th:last-child{width:190px}
+.native{font-size:15px; line-height:1.75}
+.ref{color:var(--ink)}
+.bt{color:var(--ink-2); font-size:13px; font-style:italic; margin-top:5px}
+.jnote{color:var(--muted); font-size:12px; margin-top:5px}
+ins{background:var(--ok-bg); color:var(--ok); text-decoration:none;
+  border-radius:3px; padding:0 2px}
+del{background:var(--bad-bg); color:var(--bad); border-radius:3px; padding:0 2px}
+audio{width:170px; height:32px}
+.empty{padding:26px; text-align:center; color:var(--muted)}
+footer{margin-top:56px; padding-top:20px; border-top:1px solid var(--rule);
+  color:var(--muted); font-size:12px}
+
+/* index page */
+.langgrid{display:grid; gap:14px; grid-template-columns:repeat(auto-fit,minmax(290px,1fr))}
+.langcard{display:block; background:var(--card); border:1px solid var(--border);
+  border-radius:14px; padding:20px 22px; text-decoration:none; color:inherit}
+.langcard:hover{border-color:var(--accent)}
+.langcard h3{margin:0 0 12px; font-size:19px; font-weight:650}
+.langrow{display:flex; justify-content:space-between; gap:14px; font-size:13px;
+  padding:7px 0; border-top:1px solid var(--grid); align-items:baseline}
+.langrow b{flex:0 0 auto; white-space:nowrap; font-variant-numeric:tabular-nums}
+/* Model name above its numbers rather than beside them: at card width a long
+   label and a long value fight for the same line and both wrap badly. */
+.lstat{padding:8px 0; border-top:1px solid var(--grid)}
+.lstat .lname{font-size:13px; color:var(--ink-2)}
+.lstat .lval{font-size:13px; font-weight:650; margin-top:1px;
+  font-variant-numeric:tabular-nums}
+@media (max-width:640px){
+  .wrap{padding:26px 15px 60px}
+  .card{padding:17px 15px}
+  thead th,tbody td{padding:9px 10px}
+}
+@media print{
+  .themetoggle,.controls{display:none}
+  body{background:#fff}
+}
 """
 
 
-def render_html(agg: dict, results: list[dict], meta: dict) -> str:
-    n, s, h2h, rf = agg["nemo"], agg["sarvam"], agg["head_to_head"], agg["reframe"]
-    m, na, ea = agg["meaning"], agg["number_accuracy"], agg["entity_accuracy"]
+# ── sections ─────────────────────────────────────────────────────────────────
+def _model_colour_vars(per_model: dict, keys: list[str]) -> str:
+    """Per-model CSS custom properties, light and dark, both theme scopes.
 
-    results_json = json.dumps(results, ensure_ascii=False).replace("<", "\\u003c")
-    cats_json = json.dumps(config.CATEGORIES)
-
-    kpis = "".join([
-        _kpi("Meaning preserved", m["nemo"], m["sarvam"], higher_better=True),
-        _kpi("Number accuracy", na["nemo"], na["sarvam"], higher_better=True),
-        _kpi("Named-entity accuracy", ea["nemo"], ea["sarvam"], higher_better=True),
-        _kpi("Mean word-error rate", n["mean_wer"], s["mean_wer"], higher_better=False),
-        _kpi("Mean char-error rate", n["mean_cer"], s["mean_cer"], higher_better=False),
-        _winrate_card(h2h),
-    ])
-
-    judge_label = config.JUDGE_MODEL if meta.get("judge") else "off"
-
-    head = (
-        "<!doctype html>\n<html lang=\"en\"><head><meta charset=\"utf-8\">\n"
-        "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n"
-        f"<title>Neo vs Sarvam — Telugu ASR Gap Analysis — {_esc(meta.get('run_id', ''))}</title>\n"
-        f"<style>{_CSS}</style></head><body><div class=\"page\">\n"
+    Emitted as variables rather than inline hex so a model keeps one identity
+    across every chart and both themes, and so the dark steps are *chosen* rather
+    than an automatic inversion of the light ones.
+    """
+    light = "".join(f"--m-{k}:{per_model[k]['colour']};" for k in keys)
+    dark = "".join(f"--m-{k}:{per_model[k]['colour_dark']};" for k in keys)
+    return (
+        f":root{{{light}}}"
+        f'@media (prefers-color-scheme:dark){{:root:where(:not([data-theme="light"])){{{dark}}}}}'
+        f':root[data-theme="dark"]{{{dark}}}'
     )
 
-    header = (
-        "<header>"
-        "<h1>Neo vs Sarvam — Telugu ASR Gap Analysis</h1>"
-        f"<p class=\"sub\">Run <b>{_esc(meta.get('run_id', ''))}</b> · "
-        f"{agg['succeeded']} of {agg['total']} sentences scored · "
-        f"ASR <b>Vaani-FastConformer-Telugu (Neo)</b> vs <b>Sarvam Saaras</b> · "
-        f"reference voice + translation <b>Sarvam (Mayura / Bulbul)</b> · "
-        f"judge <b>{_esc(judge_label)}</b> · meaning threshold ≥ {m['threshold']}</p>"
-        "</header>"
+
+def _glance_section(agg: dict) -> str:
+    per_model, keys = agg["per_model"], agg["model_keys"]
+    head = ("<tr><th>Model</th><th class='n'>n</th><th class='n'>Mean WER</th>"
+            "<th class='n'>Mean CER</th><th class='n'>Word acc</th>"
+            "<th class='n'>Script acc</th><th class='n'>Median RTF</th>"
+            "<th class='n'>Empty</th></tr>")
+    rows = []
+    for k in keys:
+        s_ = per_model[k]
+        rows.append(
+            f"<tr><td class='name'>"
+            f"<span class='mdot' style='background:var(--m-{_e(k)})'></span>"
+            f"{_e(s_['label'])}</td>"
+            f"<td class='n dim'>{s_['count']}</td>"
+            f"<td class='n'>{_pc(s_['mean_wer'], 1)}</td>"
+            f"<td class='n'>{_pc(s_['mean_cer'], 1)}</td>"
+            f"<td class='n'>{_pc(s_.get('word_accuracy'), 1)}</td>"
+            f"<td class='n'>{_pc(s_.get('script_accuracy'), 1)}</td>"
+            f"<td class='n'>{_rtf(s_['median_rtf'])}</td>"
+            f"<td class='n'>{_pc(s_['empty_rate'], 1)}</td></tr>"
+        )
+    return (
+        "<section><h2>01 — <span>At a glance</span></h2>"
+        "<p class='lede'>Headline numbers for this run. The scored verdict, "
+        "deployment analysis and developer feedback are in the PDF report; this view "
+        "is for inspecting what happened.</p>"
+        f"<div class='card tight'><div class='scroll'><table><thead>{head}</thead>"
+        f"<tbody>{''.join(rows)}</tbody></table></div></div></section>"
     )
 
-    sec1 = (
-        "<div class=\"section\">"
-        "<span class=\"secnum\">01 — Verdict</span>"
-        "<h2>Which model understands Telugu speech better?</h2>"
-        f"<div class=\"verdict\">{_verdict(agg)}</div>"
-        f"<div class=\"cards\">{kpis}</div>"
-        "<p class=\"legend\"><span><i class=\"i-nemo\"></i>Neo (our model)</span>"
-        "<span><i class=\"i-sarvam\"></i>Sarvam</span>"
-        "<span>“pts” = percentage-point lead · meaning = share of sentences the judge scored ≥ "
-        f"{m['threshold']}/100</span></p>"
-        "</div>"
+
+def _category_section(agg: dict) -> str:
+    """Accuracy by acoustic condition — the degradation the paper scores."""
+    per_model, keys = agg["per_model"], agg["model_keys"]
+    conds = [c for c in config.CONDITIONS
+             if any(c in (per_model[k].get("per_condition") or {}) for k in keys)]
+    if not conds:
+        return ""
+    head = ("<tr><th>Condition</th><th class='n'>n</th>"
+            + "".join(f"<th class='n'>{_e(per_model[k]['label'])}</th>" for k in keys)
+            + "</tr>")
+    rows = []
+    for cond in conds:
+        cells, count = [], 0
+        for k in keys:
+            cell = (per_model[k].get("per_condition") or {}).get(cond)
+            if not cell:
+                cells.append("<td class='n dim'>—</td>")
+                continue
+            count = max(count, cell["count"])
+            cells.append(f"<td class='n'>{_pc(cell['wer'], 1)}</td>")
+        rows.append(
+            f"<tr><td class='name'>{_e(config.CONDITIONS[cond]['label'])}</td>"
+            f"<td class='n dim'>{count}</td>{''.join(cells)}</tr>"
+        )
+    return (
+        "<section><h2>02 — <span>Robustness by condition</span></h2>"
+        "<p class='lede'>Mean word error rate under each acoustic and channel "
+        "condition. The degradation from clean — not the clean figure — is what the "
+        "readiness score measures.</p>"
+        f"<div class='card tight'><div class='scroll'><table><thead>{head}</thead>"
+        f"<tbody>{''.join(rows)}</tbody></table></div></div></section>"
     )
 
-    sec2 = (
-        "<div class=\"section\">"
-        "<span class=\"secnum\">02 — Meaning vs surface</span>"
-        "<h2>Most of Neo’s “errors” aren’t meaning errors</h2>"
-        "<p class=\"lede\">Word-error rate counts every spacing, ZWNJ, and "
-        "digit-vs-word mismatch as a mistake. The judge measures whether the meaning "
-        "actually survived. The gap between the two bars is measurement noise, not lost information.</p>"
-        "<div class=\"panel\">"
-        "<h3>Neo — raw error vs meaning lost</h3>"
-        f"{_wer_vs_meaning_svg(agg)}"
-        "<div class=\"legend\"><span><i class=\"i-nemo\"></i>Raw WER</span>"
-        "<span><i class=\"i-crit\"></i>Meaning actually lost</span></div>"
-        "</div>"
-        "<div class=\"strip\">"
-        f"<div class=\"stat real\"><div class=\"n\">{rf['real']}</div>"
-        "<div class=\"l\">genuine meaning risk (numbers · grammar · phonetic)</div></div>"
-        f"<div class=\"stat noise\"><div class=\"n\">{rf['noise']}</div>"
-        "<div class=\"l\">surface-form noise (spacing · ZWNJ · digit format)</div></div>"
-        f"<div class=\"stat ok\"><div class=\"n\">{rf['perfect']}</div>"
-        "<div class=\"l\">exact matches to the reference</div></div>"
-        "</div>"
-        f"<p class=\"caveat\">⚠ {_esc(agg['caveat'])}</p>"
-        "</div>"
+
+def _reframe_section(agg: dict) -> str:
+    keys = agg["model_keys"]
+    per_model = agg["per_model"]
+    cause_rows = ""
+    all_causes = [c for c in CAUSES
+                  if any(per_model[k]["cause_distribution"].get(c) for k in keys)]
+    if all_causes:
+        head = ("<tr><th>Root cause</th>"
+                + "".join(f"<th class='n'>{_e(per_model[k]['label'])}</th>" for k in keys)
+                + "</tr>")
+        body = "".join(
+            f"<tr><td>{_e(c)}</td>"
+            + "".join(f"<td class='n'>{per_model[k]['cause_distribution'].get(c, 0)}</td>"
+                      for k in keys)
+            + "</tr>"
+            for c in all_causes
+        )
+        cause_rows = (f"<div class='card tight'><div class='scroll'><table><thead>{head}"
+                      f"</thead><tbody>{body}</tbody></table></div></div>")
+
+    return (
+        "<section><h2>03 — <span>Surface artefacts</span></h2>"
+        "<p class='lede'>A high word error rate is not automatically a bad model. "
+        "Word-boundary placement, zero-width joiners and numeral rendering differ "
+        "between a translation model and a speech recognizer without any meaning "
+        "being lost. Those cases are counted separately here instead of being "
+        "folded into one alarming number.</p>"
+        f"<div class='card'>{_meaning_strip(agg)}</div>"
+        f"{cause_rows}"
+        f"<p class='note'>{_e(agg['caveat'])}</p></section>"
     )
 
-    sec3 = (
-        "<div class=\"section\">"
-        "<span class=\"secnum\">03 — Category robustness</span>"
-        "<h2>Where each model is strong and weak</h2>"
-        "<p class=\"lede\">Mean word-error rate by difficulty category — lower is better. "
-        "The distribution shows how often each model lands a near-perfect transcript.</p>"
-        "<div class=\"grid2\">"
-        "<div class=\"panel\"><h3>Mean WER by category</h3>"
-        f"{_category_bars_svg(agg['per_category'])}"
-        "<div class=\"legend\"><span><i class=\"i-nemo\"></i>Neo</span>"
-        "<span><i class=\"i-sarvam\"></i>Sarvam</span></div></div>"
-        "<div class=\"panel\"><h3>WER distribution</h3>"
-        f"{_hist_svg(results)}"
-        "<div class=\"legend\"><span><i class=\"i-nemo\"></i>Neo</span>"
-        "<span><i class=\"i-sarvam\"></i>Sarvam</span></div></div>"
-        "</div>"
-        f"{_category_table(agg['per_category'])}"
-        "</div>"
+
+def _sentences_section(agg: dict) -> str:
+    present = sorted({c for k in agg["model_keys"]
+                      for c in (agg["per_model"][k].get("per_category") or {})},
+                     key=lambda c: config.CATEGORIES.index(c)
+                     if c in config.CATEGORIES else 99)
+    opts = "".join(f'<option value="{_e(c)}">{_e(_cat_label(c))}</option>'
+                   for c in present)
+    return (
+        "<section><h2>04 — <span>Every utterance</span></h2>"
+        "<p class='lede'>The reference text against each model's transcript, "
+        "word-diffed, with the back-translated English and the judge's reason. "
+        "Play the clip to hear exactly what the models heard.</p>"
+        "<div class='controls'>"
+        "<input type='search' id='q' placeholder='Search English, reference or transcript…'>"
+        f"<select id='catf'><option value=''>All categories</option>{opts}</select>"
+        "<label><input type='checkbox' id='dis'> Only where models disagree</label>"
+        "<span id='count'></span></div>"
+        "<div class='card tight'><div class='scroll'><table id='tbl'><thead></thead>"
+        "<tbody></tbody></table></div><div class='empty' id='none' hidden>"
+        "Nothing matches those filters.</div></div></section>"
     )
 
-    sec4 = (
-        "<div class=\"section\">"
-        "<span class=\"secnum\">04 — Every sentence</span>"
-        "<h2>Reference vs each model, side by side</h2>"
-        "<p class=\"lede\">The perfect (reference) meaning against what each model heard. "
-        "In each model’s Telugu, <span class=\"ins\">highlighted</span> words are extra/wrong "
-        "and ⟨missing: …⟩ marks words it dropped. The italic line is that transcript translated "
-        "back to English. “Why it differs” is the judge’s plain-language reason.</p>"
-        "<div class=\"controls\">"
-        "<input type=\"text\" id=\"q\" placeholder=\"Search English / Telugu…\">"
-        "<select id=\"catf\"><option value=\"\">All categories</option></select>"
-        "<label><input type=\"checkbox\" id=\"disonly\"> only where the models disagree</label>"
-        "<span class=\"count\" id=\"count\"></span>"
-        "</div>"
-        "<div class=\"wrap\"><table class=\"data\" id=\"tbl\"><thead><tr>"
-        "<th data-k=\"id\" data-num=\"1\">#</th>"
-        "<th data-k=\"categories\">Categories</th>"
-        "<th data-k=\"english\">Original English (perfect)</th>"
-        "<th>Reference Telugu (spoken)</th>"
-        "<th data-k=\"nemo_score\" data-num=\"1\">Neo — heard &amp; meaning</th>"
-        "<th data-k=\"sarvam_score\" data-num=\"1\">Sarvam — heard &amp; meaning</th>"
-        "<th>Why it differs</th>"
-        "</tr></thead><tbody id=\"tbody\"></tbody></table></div>"
-        "</div>"
-    )
 
-    script = (
-        "<script>\nconst RESULTS = " + results_json + ";\n"
-        "const CATEGORIES = " + cats_json + ";\n"
-        + _TABLE_JS + "\n</script>\n"
-    )
-
-    return head + header + sec1 + sec2 + sec3 + sec4 + script + "</div></body></html>"
-
-
+# ── client-side sentence table ───────────────────────────────────────────────
+# A raw string so the regexes and template literals survive intact. Reads the
+# RESULTS / MODELS / THRESHOLD constants injected just above it.
 _TABLE_JS = r"""
-const $=id=>document.getElementById(id);
-const DASH='—';
-CATEGORIES.forEach(c=>$('catf').add(new Option(c,c)));
+const $ = id => document.getElementById(id);
 
-function fpct(x){ return (x==null||x===Infinity)?DASH:(x*100).toFixed(1)+'%'; }
-function norm(t){ return (t||'').normalize('NFC').replace(/[‌‍]/g,'').replace(/[.,!?;:"'()\[\]{}<>/\\|@#$%^&*_+=~—–\-।॥‘’“”…₹]/g,' ').replace(/\s+/g,' ').trim(); }
-function jscore(r,m){ return (r.judge && r.judge[m+'_score']!=null)? r.judge[m+'_score'] : null; }
+// Theme toggle. The stylesheet declares dark twice — under prefers-color-scheme
+// for the OS setting and under [data-theme] for this button — so an explicit
+// choice wins over the OS in both directions.
+(function(){
+  const btn = document.createElement('button');
+  btn.className = 'themetoggle';
+  const apply = t => {
+    if (t) document.documentElement.setAttribute('data-theme', t);
+    else document.documentElement.removeAttribute('data-theme');
+    const dark = t === 'dark' || (!t && matchMedia('(prefers-color-scheme:dark)').matches);
+    btn.textContent = dark ? 'Light' : 'Dark';
+  };
+  let cur = null;
+  try { cur = localStorage.getItem('bench-theme'); } catch (e) {}
+  apply(cur);
+  btn.onclick = () => {
+    const dark = document.documentElement.getAttribute('data-theme') === 'dark'
+      || (!document.documentElement.hasAttribute('data-theme')
+          && matchMedia('(prefers-color-scheme:dark)').matches);
+    cur = dark ? 'light' : 'dark';
+    try { localStorage.setItem('bench-theme', cur); } catch (e) {}
+    apply(cur);
+  };
+  document.body.appendChild(btn);
+})();
 
-const acc={
-  id:r=>r.id,
-  categories:r=>(r.categories||[]).join(' '),
-  english:r=>r.english||'',
-  nemo_score:r=>{const v=jscore(r,'nemo');return v==null?-1:v;},
-  sarvam_score:r=>{const v=jscore(r,'sarvam');return v==null?-1:v;},
-  worst:r=>{const vals=[jscore(r,'nemo'),jscore(r,'sarvam')].filter(v=>v!=null);
-            return vals.length?Math.min.apply(null,vals):101;},
-};
-let sortKey='worst', sortDir=1;   // worst meaning first
+const esc = s => String(s == null ? '' : s)
+  .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
-// Word-level diff vs the reference: mark hyp tokens absent from ref (ins),
-// then append reference tokens the hyp dropped (del). Cheap, set-based.
-function diffFrag(ref,hyp){
-  const frag=document.createElement('span');
-  const refSet=new Set(norm(ref).split(' '));
-  const hypSet=new Set(norm(hyp).split(' '));
-  norm(hyp).split(' ').forEach((w,i)=>{ const sp=document.createElement('span');
-    if(w && !refSet.has(w)) sp.className='ins';
-    sp.textContent=(i?' ':'')+w; frag.appendChild(sp); });
-  const dropped=norm(ref).split(' ').filter(w=>w && !hypSet.has(w));
-  if(dropped.length){ const d=document.createElement('span'); d.className='del';
-    d.textContent=' ⟨missing: '+dropped.join(' ')+'⟩'; frag.appendChild(d); }
-  return frag;
+// Mirrors metrics.normalize: strip invisibles, fold native digits to ASCII, drop
+// punctuation, collapse whitespace. Kept in step with the Python so the diff a
+// reader sees matches the WER that was scored.
+const ZW = /[​‌‍⁠﻿]/g;
+const PUNCT = /[.,!?;:"'`()\[\]{}<>\/\\|@#$%^&*_+=~—–\-।॥‘’“”…₹]/g;
+const DIGIT_ZEROS = [0x0C66, 0x0B66, 0x09E6];
+function foldDigits(s) {
+  let out = '';
+  for (const ch of s) {
+    const c = ch.codePointAt(0);
+    let done = false;
+    for (const z of DIGIT_ZEROS) {
+      if (c >= z && c <= z + 9) { out += String(c - z); done = true; break; }
+    }
+    if (!done) out += ch;
+  }
+  return out;
 }
-function scoreCls(v){ return v==null?'':(v>=80?'s-good':(v>=50?'s-warn':'s-bad')); }
-function cell(txt,cls){ const td=document.createElement('td'); if(cls)td.className=cls; td.textContent=txt; return td; }
+const norm = s => foldDigits(String(s || '').normalize('NFC').replace(ZW, ''))
+  .replace(PUNCT, ' ').replace(/\s+/g, ' ').trim();
 
-function modelCell(r,model,other){
-  const td=document.createElement('td'); td.className='mcell';
-  const m=r[model]||{}, om=r[other]||{};
-  const te=document.createElement('div'); te.className='te';
-  te.appendChild(diffFrag(r.reference_telugu, m.telugu||'')); td.appendChild(te);
-  if(m.english){ const en=document.createElement('div'); en.className='backen'; en.textContent='“'+m.english+'”'; td.appendChild(en); }
-  const badges=document.createElement('div'); badges.className='badges';
-  const sc=jscore(r,model);
-  const sb=document.createElement('span'); sb.className='badge '+scoreCls(sc);
-  sb.textContent='meaning '+(sc==null?DASH:sc); badges.appendChild(sb);
-  const wb=document.createElement('span'); wb.className='badge '+(m.wer<om.wer?'w-better':(m.wer>om.wer?'w-worse':''));
-  wb.textContent='WER '+fpct(m.wer); badges.appendChild(wb);
-  td.appendChild(badges);
-  return td;
-}
-function whyText(r){
-  const j=r.judge; if(!j) return '';
-  const tag=(c)=>(c && c!=='none')?' ['+c+']':'';
-  const out=[];
-  if(j.nemo_note) out.push('Neo: '+j.nemo_note+tag(j.nemo_failure_category));
-  if(j.sarvam_note) out.push('Sarvam: '+j.sarvam_note+tag(j.sarvam_failure_category));
-  if(!out.length && j.explanation) out.push(j.explanation);
-  return out.join('  •  ');
+// Word-level LCS diff — shows what actually moved rather than a similarity score.
+function diff(refRaw, hypRaw) {
+  const a = norm(refRaw).split(' ').filter(Boolean);
+  const b = norm(hypRaw).split(' ').filter(Boolean);
+  if (!a.length && !b.length) return '<span class="dim">— empty —</span>';
+  const n = a.length, m = b.length;
+  const L = Array.from({length: n + 1}, () => new Uint16Array(m + 1));
+  for (let i = n - 1; i >= 0; i--)
+    for (let j = m - 1; j >= 0; j--)
+      L[i][j] = a[i] === b[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+  let i = 0, j = 0, out = '';
+  while (i < n && j < m) {
+    if (a[i] === b[j]) { out += esc(a[i]) + ' '; i++; j++; }
+    else if (L[i + 1][j] >= L[i][j + 1]) { out += '<del>' + esc(a[i]) + '</del> '; i++; }
+    else { out += '<ins>' + esc(b[j]) + '</ins> '; j++; }
+  }
+  while (i < n) { out += '<del>' + esc(a[i++]) + '</del> '; }
+  while (j < m) { out += '<ins>' + esc(b[j++]) + '</ins> '; }
+  return out.trim();
 }
 
-function render(){
-  const q=$('q').value.trim().toLowerCase(), cf=$('catf').value, dis=$('disonly').checked;
-  let rows=RESULTS.filter(r=>{
-    if(r.error) return false;
-    if(cf && !(r.categories||[]).includes(cf)) return false;
-    if(dis){ const a=jscore(r,'nemo'),b=jscore(r,'sarvam');
-      if(!(a!=null && b!=null && Math.abs(a-b)>=15)) return false; }
-    if(q){ const hay=[r.english,r.reference_telugu,r.nemo&&r.nemo.telugu,r.nemo&&r.nemo.english,
-      r.sarvam&&r.sarvam.telugu,r.sarvam&&r.sarvam.english].join(' ').toLowerCase();
-      if(!hay.includes(q)) return false; }
+function jinfo(r, key) {
+  const m = ((r.judge || {}).models || {})[key] || {};
+  return m;
+}
+
+function header() {
+  let h = '<tr><th>#</th><th>English source</th><th>Reference</th>';
+  for (const m of MODELS) h += '<th>' + esc(m.label) + '</th>';
+  h += '<th>Audio</th></tr>';
+  $('tbl').tHead.innerHTML = h;
+}
+
+function cell(r, m) {
+  const e = (r.models || {})[m.key];
+  if (!e) return '<td class="dim">—</td>';
+  const j = jinfo(r, m.key);
+  const wer = e.wer == null ? '—' : (e.wer * 100).toFixed(1) + '%';
+  const score = j.score == null ? null : j.score;
+  const kept = score == null ? '' :
+    (score >= THRESHOLD
+      ? '<span class="chip ok">' + score + '</span>'
+      : '<span class="chip bad">' + score + '</span>');
+  let out = '<td><div class="native">' + diff(r.reference, e.text || '') + '</div>';
+  if (e.english) out += '<div class="bt">' + esc(e.english) + '</div>';
+  out += '<div class="jnote">WER ' + wer + ' ' + kept;
+  if (j.note) out += ' · ' + esc(j.note);
+  if (e.asr_sec != null) out += ' · ' + e.asr_sec.toFixed(2) + 's';
+  out += '</div></td>';
+  return out;
+}
+
+function render() {
+  const q = $('q').value.trim().toLowerCase();
+  const cat = $('catf').value;
+  const onlyDis = $('dis').checked;
+
+  const rows = RESULTS.filter(r => {
+    if (r.error) return false;
+    if (cat && !(r.categories || []).includes(cat)) return false;
+    if (onlyDis) {
+      const wers = MODELS.map(m => ((r.models || {})[m.key] || {}).wer)
+        .filter(v => v != null);
+      if (wers.length < 2 || Math.max(...wers) - Math.min(...wers) < 1e-9) return false;
+    }
+    if (q) {
+      let hay = (r.english || '') + ' ' + (r.reference || '');
+      for (const m of MODELS) {
+        const e = (r.models || {})[m.key] || {};
+        hay += ' ' + (e.text || '') + ' ' + (e.english || '');
+      }
+      if (!hay.toLowerCase().includes(q)) return false;
+    }
     return true;
   });
-  const get=acc[sortKey]||acc.id;
-  rows.sort((a,b)=>{ let x=get(a),y=get(b);
-    if(typeof x==='string') return sortDir*x.localeCompare(y);
-    return sortDir*((x>y)-(x<y)); });
-  const tb=$('tbody'); tb.innerHTML='';
-  for(const r of rows){
-    const tr=document.createElement('tr');
-    tr.appendChild(cell(r.id,'num'));
-    const catd=document.createElement('td');
-    (r.categories||[]).forEach(c=>{const sp=document.createElement('span');sp.className='chip';sp.textContent=c;catd.appendChild(sp);});
-    tr.appendChild(catd);
-    tr.appendChild(cell(r.english,'en'));
-    const refTd=document.createElement('td'); refTd.className='te ref';
-    const rt=document.createElement('div'); rt.textContent=r.reference_telugu||''; refTd.appendChild(rt);
-    if(r.audio_path){ const au=document.createElement('audio'); au.controls=true; au.preload='none'; au.src=r.audio_path; refTd.appendChild(au); }
-    tr.appendChild(refTd);
-    tr.appendChild(modelCell(r,'nemo','sarvam'));
-    tr.appendChild(modelCell(r,'sarvam','nemo'));
-    tr.appendChild(cell(whyText(r),'why'));
-    tb.appendChild(tr);
-  }
-  $('count').textContent=rows.length+' shown';
-  document.querySelectorAll('th[data-k]').forEach(th=>{
-    th.setAttribute('aria-sort', th.dataset.k===sortKey?(sortDir===1?'ascending':'descending'):'none'); });
+
+  const body = rows.map(r => {
+    let tr = '<tr><td class="n dim">' + r.id + '</td>';
+    tr += '<td>' + esc(r.english) + '<div class="jnote">'
+       + esc((r.categories || []).join(', ')) + '</div></td>';
+    tr += '<td><div class="native ref">' + esc(r.reference) + '</div></td>';
+    for (const m of MODELS) tr += cell(r, m);
+    tr += '<td>' + (r.audio_path
+      ? '<audio controls preload="none" src="' + esc(r.audio_path) + '"></audio>'
+      : '<span class="dim">—</span>') + '</td>';
+    return tr + '</tr>';
+  }).join('');
+
+  $('tbl').tBodies[0].innerHTML = body;
+  $('none').hidden = rows.length > 0;
+  $('count').textContent = rows.length + ' of ' + RESULTS.filter(r => !r.error).length
+    + ' sentences';
 }
-document.querySelectorAll('th[data-k]').forEach(th=>th.addEventListener('click',()=>{
-  const k=th.dataset.k;
-  if(k===sortKey) sortDir=-sortDir; else { sortKey=k; sortDir=th.dataset.num?-1:1; }
-  render(); }));
-['q','catf','disonly'].forEach(id=>$(id).addEventListener('input',render));
+
+header();
+for (const el of ['q', 'catf', 'dis']) {
+  $(el).addEventListener(el === 'q' ? 'input' : 'change', render);
+}
 render();
 """
 
 
-def write_report(results: list[dict], out_dir: Path, meta: dict) -> dict:
-    """Write report.json + report.html into out_dir. Returns the aggregate dict."""
+# ── page assembly ────────────────────────────────────────────────────────────
+def _head(title: str, extra_css: str = "") -> str:
+    return (
+        "<!doctype html><html lang='en'><head><meta charset='utf-8'>"
+        "<meta name='viewport' content='width=device-width,initial-scale=1'>"
+        f"<title>{_e(title)}</title><style>{_CSS}{extra_css}</style>"
+        "</head><body><div class='wrap'>"
+    )
+
+
+def _meta_row(pairs: list[tuple[str, str]]) -> str:
+    return "<div class='meta'>" + "".join(
+        f"<span>{_e(k)} <b>{_e(v)}</b></span>" for k, v in pairs if v
+    ) + "</div>"
+
+
+def render_html(agg: dict, results: list[dict], meta: dict) -> str:
+    """Render the self-contained per-language report."""
+    per_model, keys = agg["per_model"], agg["model_keys"]
+    lang_name = agg["language_name"]
+    title = f"{lang_name} ASR — Model Comparison"
+
+    models_json = json.dumps(
+        [{"key": k, "label": per_model[k]["label"]} for k in keys]
+    )
+    results_json = json.dumps(results, ensure_ascii=False).replace("<", "\\u003c")
+
+    body = [
+        _head(title, _model_colour_vars(per_model, keys)),
+        "<p class='eyebrow'>Evaluation report</p>",
+        f"<h1>{_e(title)}</h1>",
+        _meta_row([
+            ("Date", meta.get("created", "")),
+            ("Sentences", str(agg["succeeded"])),
+            ("Reference", meta.get("reference_engine", "IndicTrans2")),
+            ("Speech", meta.get("tts_engine", "IndicF5")),
+            ("Back-translation", meta.get("backtranslate", "")),
+            ("Decoder", meta.get("decoder", "")),
+            ("Judge", config.JUDGE_MODEL if meta.get("judge") else "disabled"),
+        ]),
+        _glance_section(agg),
+        _category_section(agg),
+        _reframe_section(agg),
+        _sentences_section(agg),
+        f"<footer>Run <b>{_e(meta.get('run_id', ''))}</b> · "
+        f"{agg['errored']} errored of {agg['total']} attempted · "
+        f"generated offline, no external assets.</footer>",
+        "</div><script>",
+        f"const RESULTS = {results_json};",
+        f"const MODELS = {models_json};",
+        f"const THRESHOLD = {config.MEANING_THRESHOLD};",
+        _TABLE_JS,
+        "</script></body></html>",
+    ]
+    return "".join(body)
+
+
+def render_index(aggs: dict, meta: dict) -> str:
+    """Cross-language triage index. The scored cross-language verdict is in the PDF."""
+    title = "SraVaani Evaluation — Run Index"
+    all_keys: list[str] = []
+    for agg in aggs.values():
+        for k in agg["model_keys"]:
+            if k not in all_keys:
+                all_keys.append(k)
+
+    head = ("<tr><th>Language</th><th class='n'>Utterances</th>"
+            + "".join(f"<th class='n'>{_e(config.MODELS.get(k, {}).get('label', k))}"
+                      " WER</th>" for k in all_keys)
+            + "</tr>")
+    rows = []
+    for lang, agg in aggs.items():
+        cells = []
+        for k in all_keys:
+            s_ = (agg.get("per_model") or {}).get(k)
+            cells.append(f"<td class='n'>{_pc(s_['mean_wer'], 1)}</td>" if s_
+                         else "<td class='n dim'>n/a</td>")
+        rows.append(
+            f"<tr><td class='name'><a href='{_e(lang)}/report.html'>"
+            f"{_e(agg['language_name'])}</a></td>"
+            f"<td class='n dim'>{agg['succeeded']}</td>{''.join(cells)}</tr>"
+        )
+
+    cards = []
+    for lang, agg in aggs.items():
+        detail = []
+        for k in agg["model_keys"]:
+            s_ = agg["per_model"][k]
+            detail.append(
+                f"<div class='lstat'><div class='lname'>"
+                f"<span class='mdot' style='background:var(--m-{_e(k)})'></span>"
+                f"{_e(s_['label'])}</div>"
+                f"<div class='lval'>{_pc(s_['mean_wer'], 1)} WER · "
+                f"{_pc(s_['mean_cer'], 1)} CER · {_rtf(s_['median_rtf'])}</div></div>"
+            )
+        cards.append(
+            f"<a class='langcard' href='{_e(lang)}/report.html'>"
+            f"<h3>{_e(agg['language_name'])}</h3>{''.join(detail)}"
+            f"<div class='langrow'><span class='dim'>Utterances</span>"
+            f"<b>{agg['succeeded']}</b></div></a>"
+        )
+
+    stub = {k: {"colour": config.MODELS.get(k, {}).get("colour", "#2a78d6"),
+                "colour_dark": config.MODELS.get(k, {}).get("colour_dark", "#3987e5")}
+            for k in all_keys}
+
+    return "".join([
+        _head(title, _model_colour_vars(stub, all_keys)),
+        "<p class='eyebrow'>Triage view</p>",
+        f"<h1>{_e(title)}</h1>",
+        _meta_row([
+            ("Date", meta.get("created", "")),
+            ("Subjects", ", ".join(config.subject_cfg(k)["display_name"]
+                                   for k in config.SUBJECT_KEYS)),
+            ("Languages", ", ".join(aggs[l]["language_name"] for l in aggs)),
+            ("Reference", meta.get("reference_engine", "IndicTrans2")),
+        ]),
+        "<section><h2>Word error rate by language</h2>"
+        "<p class='lede'>Every language runs the same English source sentences on "
+        "Track A, so those columns are comparable. The scored production-readiness "
+        "verdict, latency analysis and developer feedback are in the PDF report.</p>"
+        f"<div class='card tight'><div class='scroll'><table><thead>{head}</thead>"
+        f"<tbody>{''.join(rows)}</tbody></table></div></div></section>",
+        f"<section><h2>Per-language detail</h2>"
+        f"<div class='langgrid'>{''.join(cards)}</div></section>",
+        f"<p class='note'>{_e(CAVEAT)}</p>",
+        f"<footer>Run <b>{_e(meta.get('run_id', ''))}</b> · triage view; "
+        "the deliverable is the PDF.</footer>",
+        "</div></body></html>",
+    ])
+
+
+# ── writers ──────────────────────────────────────────────────────────────────
+def write_report(
+    results: list[dict], out_dir: Path, meta: dict,
+    lang: str | None = None, model_keys: list[str] | None = None,
+) -> dict:
+    """Write report.json + report.html for one language. Returns the aggregate."""
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
-    agg = aggregate(results)
+    agg = aggregate(results, lang=lang, model_keys=model_keys)
     (out_dir / "report.json").write_text(
         json.dumps({"meta": meta, "summary": agg}, ensure_ascii=False, indent=2),
         encoding="utf-8",
     )
-    (out_dir / "report.html").write_text(render_html(agg, results, meta), encoding="utf-8")
+    (out_dir / "report.html").write_text(
+        render_html(agg, results, meta), encoding="utf-8"
+    )
     return agg
+
+
+def write_index(aggs: dict, out_dir: Path, meta: dict) -> None:
+    """Write the cross-language index.html + a combined report.json."""
+    out_dir = Path(out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    (out_dir / "index.html").write_text(render_index(aggs, meta), encoding="utf-8")
+    (out_dir / "report.json").write_text(
+        json.dumps({"meta": meta, "languages": aggs}, ensure_ascii=False, indent=2),
+        encoding="utf-8",
+    )

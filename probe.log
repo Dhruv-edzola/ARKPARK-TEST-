@@ -1,0 +1,31 @@
+Subjects:
+  SraVaani 1.0                   gated   serves Odia, Assamese
+  Vaani-FastConformer-Odia       gated   serves Odia
+  whisper-large-v3-vaani-odia    public  serves Odia
+
+  [FAIL] IndicTrans2 reference: OSError: You are trying to access a gated repo.
+Make sure to have access to it at https://huggingface.co/ai4bharat/indictrans2-en-indic-dist-200M.
+403 Client Error. (Request ID: Root=1-6a6b1d1b-209975ac5764b70b2781f5f9;ced85f1b-7ccd-4e61-bb94-8128eafdf2e9)
+
+Cannot access gated repo for url https://huggingface.co/ai4bharat/indictrans2-en-indic-dist-200M/resolve/main/config.json.
+Access to model ai4bharat/indictrans2-en-indic-dist-200M is restricted and you are not in the authorized list. Visit https://huggingface.co/ai4bharat/indictrans2-en-indic-dist-200M to ask for access.
+A new version of the following files was downloaded from https://huggingface.co/ARTPARK-IISc/SraVaani-1.0:
+- configuration_sravaani.py
+. Make sure to double-check they do not contain any added malicious code. To avoid downloading new versions of the code file, you can pin a revision.
+Fetching 9 files:   0%|          | 0/9 [00:00<?, ?it/s]Fetching 9 files:  44%|████▍     | 4/9 [00:23<00:29,  5.97s/it]Fetching 9 files: 100%|██████████| 9/9 [00:23<00:00,  2.65s/it]
+  [OK]   SraVaani 1.0 load + probe: loaded on cpu · decoders=tdt,ctc
+[NeMo W 2026-07-30 15:15:27 megatron_init:62] Megatron num_microbatches_calculator not found, using Apex version.
+W0730 15:15:27.947000 51988 torch\distributed\elastic\multiprocessing\redirects.py:29] NOTE: Redirects are currently not supported in Windows or MacOs.
+OneLogger: Setting error_handling_strategy to DISABLE_QUIETLY_AND_REPORT_METRIC_ERROR for rank (rank=0) with OneLogger disabled. To override: explicitly set error_handling_strategy parameter.
+No exporters were provided. This means that no telemetry data will be collected.
+  [FAIL] Vaani-FastConformer-Odia load + probe: GatedRepoError: 403 Client Error. (Request ID: Root=1-6a6b1d3b-44081c03344057761921ade9;0200df8e-e1be-4c41-9afe-277351842888)
+
+Cannot access gated repo for url https://huggingface.co/ARTPARK-IISc/Vaani-FastConformer-Odia/resolve/main/Vaani-FastConformer-Odia.nemo.
+Access to model ARTPARK-IISc/Vaani-FastConformer-Odia is restricted and you are not in the authorized list. Visit https://huggingface.co/ARTPARK-IISc/Vaani-FastConformer-Odia to ask for access.
+`torch_dtype` is deprecated! Use `dtype` instead!
+Fetching 2 files:   0%|          | 0/2 [00:00<?, ?it/s]Fetching 2 files:  50%|█████     | 1/2 [02:02<02:02, 122.80s/it]Fetching 2 files: 100%|██████████| 2/2 [02:02<00:00, 61.40s/it] 
+Loading checkpoint shards:   0%|          | 0/2 [00:00<?, ?it/s]Loading checkpoint shards:  50%|█████     | 1/2 [00:00<00:00,  1.45it/s]Loading checkpoint shards: 100%|██████████| 2/2 [00:00<00:00,  2.79it/s]
+  [OK]   whisper-large-v3-vaani-odia load + probe: loaded on cpu · decoders=default · decoder NOT selectable
+  [FAIL] Vaani real-audio corpus: DatasetNotFoundError: Dataset 'ARTPARK-IISc/Vaani-transcription-part' is a gated dataset on the Hub. Visit the dataset page at https://huggingface.co/datasets/ARTPARK-IISc/Vaani-transcription-part to ask for access.
+
+One or more checks failed.

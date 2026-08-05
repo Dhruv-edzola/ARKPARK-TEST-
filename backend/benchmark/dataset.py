@@ -1,12 +1,17 @@
 """
 Source and categorize the English sentence pool.
 
-Primary source is the bundled, public-domain ``data/seed_sentences.json`` (fully
-reproducible, no credentials). Pass a ``source_url`` to append sentences from any
-public raw text list (one sentence per line) — it is cached under data/cache/.
+Primary source is the bundled corpus at ``config.SEED_CORPUS`` (fully reproducible,
+no credentials). Pass a ``source_url`` to append sentences from any public raw
+text list (one sentence per line) — it is cached under data/cache/.
 
 Category tagging is deterministic heuristics (no API calls), so stratified
-sampling is reproducible for a fixed seed.
+sampling is reproducible for a fixed seed. The same English pool feeds every
+target language, so a given (n, seed) yields identical ids across languages and
+per-language results line up row for row.
+
+Note that all tagging runs on the ENGLISH source, never on translated target text
+— which is why the Latin-only word regex here is correct rather than a bug.
 """
 
 import json
@@ -19,24 +24,56 @@ from . import config
 
 _WORD_RE = re.compile(r"[A-Za-z']+")
 _NUMBER_RE = re.compile(r"\d")
-# A capitalized word (Titlecase, 3+ letters). Sentence-initial words are excluded
-# by the caller, so a match after the first token signals a likely proper noun.
-_PROPER_NOUN_RE = re.compile(r"^[A-Z][a-z]{2,}$")
+# A Titlecase word (capital + at least one lowercase letter). Deliberately does
+# NOT match ALL-CAPS tokens like OTP / PDF / UPI — those are code-mixed tech
+# terms, not named entities, and are caught by _CODE_MIXED_TERMS instead.
+_PROPER_NOUN_RE = re.compile(r"^[A-Z][a-z]+$")
 _PUNCT_STRIP = ".,!?;:\"'()[]{}"
-# Common English tech / loan words Telugu speakers code-mix in daily speech.
+
+# Capitalized words that merely start a sentence and signal nothing. Without this
+# every sentence would look like it contained a proper noun; with it, a Titlecase
+# first token IS meaningful (the corpus has sentences opening on a name, e.g.
+# "Ramesh told me...", which the old "skip token 0" rule missed entirely).
+_SENTENCE_OPENERS = {
+    "a", "although", "an", "and", "are", "as", "at", "because", "but", "can",
+    "could", "did", "do", "does", "everybody", "for", "from", "has", "have",
+    "he", "how", "however", "i", "if", "in", "is", "it", "may", "might", "my",
+    "nobody", "of", "on", "once", "or", "our", "please", "she", "should", "so",
+    "somebody", "tell", "that", "the", "their", "there", "they", "this", "to",
+    "we", "what", "when", "where", "whether", "which", "while", "who", "why",
+    "will", "with", "would", "you", "your",
+}
+
+# Common English tech / loan words Indian-language speakers code-mix in daily
+# speech. Matched case-insensitively, so OTP/PDF/UPI are covered here.
 _CODE_MIXED_TERMS = {
     "app", "apps", "software", "laptop", "charger", "email", "internet",
     "password", "link", "online", "server", "website", "document", "computer",
     "instagram", "whatsapp", "printer", "ink", "screen", "recharge", "mobile",
     "plan", "download", "update", "file", "photo", "location", "battery",
     "highway", "ticket", "counter", "guitar",
+    # v2 additions — the vocabulary of everyday phone conversations
+    "otp", "pdf", "upi", "browser", "tab", "log", "login", "message", "sms",
+    "call", "video", "network", "connection", "payment", "account", "booking",
+    "refund", "customer", "support", "gmail", "youtube", "google", "zoom",
+    "wifi", "sim", "data", "charge", "scan", "code", "app-based", "smartphone",
 }
-_SHORT_MAX_WORDS = 5
-_LONG_MIN_WORDS = 15
+
+# Tokens that mark a clause boundary. multi_clause counts these plus commas.
+_CLAUSE_MARKERS = {
+    "and", "but", "so", "or", "because", "although", "though", "which", "that",
+    "if", "when", "while", "since", "whether", "unless", "after", "before",
+    "whereas", "however",
+}
 
 
 def _words(text: str) -> list[str]:
     return _WORD_RE.findall(text)
+
+
+def _clause_score(sentence: str, words: list[str]) -> int:
+    """Number of clause boundaries: commas plus subordinating/coordinating words."""
+    return sentence.count(",") + sum(1 for w in words if w.lower() in _CLAUSE_MARKERS)
 
 
 def tag_categories(sentence: str) -> list[str]:
@@ -51,21 +88,23 @@ def tag_categories(sentence: str) -> list[str]:
     if _NUMBER_RE.search(sentence):
         tags.append("has_number")
 
-    # Proper noun anywhere after the first word (crude but deterministic):
-    # a Titlecase token past position 0 that isn't a sentence restart.
-    tokens = sentence.split()
-    for tok in tokens[1:]:
-        if _PROPER_NOUN_RE.match(tok.strip(_PUNCT_STRIP)):
+    # A Titlecase token anywhere, skipping bare sentence-openers.
+    for tok in sentence.split():
+        stripped = tok.strip(_PUNCT_STRIP)
+        if _PROPER_NOUN_RE.match(stripped) and stripped.lower() not in _SENTENCE_OPENERS:
             tags.append("named_entity")
             break
 
     if sentence.strip().endswith("?"):
         tags.append("question")
 
-    if n_words <= _SHORT_MAX_WORDS:
+    if n_words <= config.SHORT_MAX_WORDS:
         tags.append("short")
-    if n_words >= _LONG_MIN_WORDS:
+    if n_words >= config.LONG_MIN_WORDS:
         tags.append("long")
+
+    if _clause_score(sentence, words) >= config.MULTI_CLAUSE_MIN:
+        tags.append("multi_clause")
 
     if any(w.lower() in _CODE_MIXED_TERMS for w in words):
         tags.append("code_mixed")
@@ -75,25 +114,40 @@ def tag_categories(sentence: str) -> list[str]:
     return tags
 
 
-def load_pool(source_url: Optional[str] = None) -> list[str]:
-    """
-    Load the sentence pool: bundled seed corpus, plus any lines from an optional
-    public raw-text URL (cached). Deduplicated, order preserved.
+def load_entries(source_url: Optional[str] = None) -> list[dict]:
+    """Load the corpus as ``{text, domain, stressors}`` entries, deduplicated.
+
+    Accepts both corpus formats. v3 entries are objects carrying an explicit
+    ``domain`` and ``stressors`` list — those are editorial judgements that cannot be
+    inferred from the text, and the error analysis needs to attribute a failure to a
+    named stressor rather than guess at one. v2 and earlier stored bare strings, and
+    URL-sourced lines are bare strings too; both are accepted and default to the
+    ``general`` domain with no declared stressors.
     """
     raw = json.loads(Path(config.SEED_CORPUS).read_text(encoding="utf-8"))
-    sentences: list[str] = list(raw["sentences"])
-
+    items: list = list(raw["sentences"])
     if source_url:
-        sentences.extend(_load_from_url(source_url))
+        items.extend(_load_from_url(source_url))
 
     seen: set[str] = set()
-    unique: list[str] = []
-    for s in sentences:
-        s = s.strip()
-        if s and s not in seen:
-            seen.add(s)
-            unique.append(s)
-    return unique
+    entries: list[dict] = []
+    for item in items:
+        if isinstance(item, str):
+            text, domain, stressors = item.strip(), "general", []
+        else:
+            text = (item.get("text") or "").strip()
+            domain = item.get("domain") or "general"
+            stressors = list(item.get("stressors") or [])
+        if not text or text in seen:
+            continue
+        seen.add(text)
+        entries.append({"text": text, "domain": domain, "stressors": stressors})
+    return entries
+
+
+def load_pool(source_url: Optional[str] = None) -> list[str]:
+    """The corpus as bare sentence strings. Kept for callers that only need text."""
+    return [e["text"] for e in load_entries(source_url)]
 
 
 def _load_from_url(source_url: str) -> list[str]:
@@ -119,23 +173,35 @@ def sample(
     source_url: Optional[str] = None,
     seed: int = config.SAMPLE_SEED,
     categories: Optional[list[str]] = None,
+    language: Optional[str] = None,
+    domains: Optional[list[str]] = None,
 ) -> list[dict]:
     """
-    Return ``n`` sentences as records ``{"id", "english", "categories"}``,
+    Return ``n`` sentences as records
+    ``{"id", "english", "categories", "domain", "stressors", "language"}``,
     stratified so every category is represented as evenly as the pool allows.
 
-    Deterministic for a fixed seed. If ``categories`` is given, only sentences
-    carrying at least one of those tags are eligible.
+    Deterministic for a fixed seed — and independent of ``language``, so the same
+    (n, seed) gives the same sentences with the same ids for every target
+    language. ``categories`` filters on the heuristic tags; ``domains`` filters on
+    the corpus's stored editorial domain.
     """
-    pool = load_pool(source_url)
-    tagged = [(s, tag_categories(s)) for s in pool]
+    entries = load_entries(source_url)
+    by_text = {e["text"]: e for e in entries}
+    tagged = [(e["text"], tag_categories(e["text"])) for e in entries]
 
     if categories:
         wanted = set(categories)
         tagged = [(s, tags) for s, tags in tagged if wanted & set(tags)]
 
+    if domains:
+        wanted_d = set(domains)
+        tagged = [(s, t) for s, t in tagged if by_text[s]["domain"] in wanted_d]
+
     if not tagged:
-        raise ValueError("No sentences match the requested categories.")
+        raise ValueError(
+            "No sentences match the requested categories/domains."
+        )
 
     rng = random.Random(seed)
 
@@ -175,7 +241,17 @@ def sample(
         chosen.extend(leftovers[: n - len(chosen)])
 
     chosen = chosen[:n]
-    return [
-        {"id": i, "english": s, "categories": tag_categories(s)}
-        for i, s in enumerate(chosen)
-    ]
+    records = []
+    for i, s in enumerate(chosen):
+        entry = by_text[s]
+        rec = {
+            "id": i,
+            "english": s,
+            "categories": tag_categories(s),
+            "domain": entry["domain"],
+            "stressors": list(entry["stressors"]),
+        }
+        if language:
+            rec["language"] = language
+        records.append(rec)
+    return records

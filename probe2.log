@@ -1,0 +1,83 @@
+Subjects:
+  SraVaani 1.0                   gated   serves Odia, Assamese
+  Vaani-FastConformer-Odia       gated   serves Odia
+  whisper-large-v3-vaani-odia    public  serves Odia
+
+A new version of the following files was downloaded from https://huggingface.co/ai4bharat/indictrans2-en-indic-dist-200M:
+- tokenization_indictrans.py
+. Make sure to double-check they do not contain any added malicious code. To avoid downloading new versions of the code file, you can pin a revision.
+A new version of the following files was downloaded from https://huggingface.co/ai4bharat/indictrans2-en-indic-dist-200M:
+- configuration_indictrans.py
+. Make sure to double-check they do not contain any added malicious code. To avoid downloading new versions of the code file, you can pin a revision.
+A new version of the following files was downloaded from https://huggingface.co/ai4bharat/indictrans2-en-indic-dist-200M:
+- modeling_indictrans.py
+. Make sure to double-check they do not contain any added malicious code. To avoid downloading new versions of the code file, you can pin a revision.
+  [FAIL] IndicTrans2 reference: AttributeError: 'NoneType' object has no attribute 'shape'
+Fetching 9 files:   0%|          | 0/9 [00:00<?, ?it/s]Fetching 9 files: 100%|██████████| 9/9 [00:00<00:00, 213269.69it/s]
+  [OK]   SraVaani 1.0 load + probe: loaded on cpu · decoders=default · decoder NOT selectable
+[NeMo W 2026-07-30 15:51:31 megatron_init:62] Megatron num_microbatches_calculator not found, using Apex version.
+W0730 15:51:31.450000 124676 torch\distributed\elastic\multiprocessing\redirects.py:29] NOTE: Redirects are currently not supported in Windows or MacOs.
+OneLogger: Setting error_handling_strategy to DISABLE_QUIETLY_AND_REPORT_METRIC_ERROR for rank (rank=0) with OneLogger disabled. To override: explicitly set error_handling_strategy parameter.
+No exporters were provided. This means that no telemetry data will be collected.
+[NeMo I 2026-07-30 15:52:19 mixins:184] Tokenizer SentencePieceTokenizer initialized with 600 tokens
+[NeMo W 2026-07-30 15:52:20 modelPT:188] If you intend to do training or fine-tuning, please call the ModelPT.setup_training_data() method and provide a valid configuration file to setup the train data loader.
+    Train config : 
+    manifest_filepath:
+    - /home/sujith/asrTraining/finetuningDataset/manifest_train_odia.json
+    sample_rate: 16000
+    use_start_end_token: false
+    batch_size: 16
+    shuffle: true
+    num_workers: 8
+    pin_memory: true
+    max_duration: 40
+    min_duration: 0.1
+    is_tarred: false
+    tarred_audio_filepaths: null
+    shuffle_n: 2048
+    bucketing_strategy: synced_randomized
+    bucketing_batch_size: null
+    
+[NeMo W 2026-07-30 15:52:20 modelPT:195] If you intend to do validation, please call the ModelPT.setup_validation_data() or ModelPT.setup_multiple_validation_data() method and provide a valid configuration file to setup the validation data loader(s). 
+    Validation config : 
+    manifest_filepath:
+    - /home/sujith/asrTraining/finetuningDataset/manifest_valid_odia.json
+    sample_rate: 16000
+    max_duration: 20
+    min_duration: 0.1
+    batch_size: 16
+    shuffle: false
+    use_start_end_token: false
+    num_workers: 8
+    pin_memory: true
+    
+[NeMo W 2026-07-30 15:52:20 modelPT:202] Please call the ModelPT.setup_test_data() or ModelPT.setup_multiple_test_data() method and provide a valid configuration file to setup the test data loader(s).
+    Test config : 
+    manifest_filepath: null
+    sample_rate: 16000
+    batch_size: 16
+    shuffle: false
+    use_start_end_token: false
+    num_workers: 8
+    pin_memory: true
+    
+[NeMo I 2026-07-30 15:52:21 rnnt_models:226] Using RNNT Loss : tdt
+    Loss tdt_kwargs: {'fastemit_lambda': 0.0, 'clamp': -1.0, 'durations': [0, 1, 2, 3, 4], 'sigma': 0.02, 'omega': 0.1}
+[NeMo I 2026-07-30 15:52:21 rnnt_models:226] Using RNNT Loss : tdt
+    Loss tdt_kwargs: {'fastemit_lambda': 0.0, 'clamp': -1.0, 'durations': [0, 1, 2, 3, 4], 'sigma': 0.02, 'omega': 0.1}
+[NeMo I 2026-07-30 15:52:21 rnnt_models:226] Using RNNT Loss : tdt
+    Loss tdt_kwargs: {'fastemit_lambda': 0.0, 'clamp': -1.0, 'durations': [0, 1, 2, 3, 4], 'sigma': 0.02, 'omega': 0.1}
+[NeMo I 2026-07-30 15:52:22 save_restore_connector:285] Model EncDecRNNTBPEModel was successfully restored from C:\Users\admin\.cache\huggingface\hub\models--ARTPARK-IISc--Vaani-FastConformer-Odia\snapshots\81737ad5161ea0330e52c09a080ffec65c8f9bb7\Vaani-FastConformer-Odia.nemo.
+  [OK]   Vaani-FastConformer-Odia load + probe: loaded on cpu · decoders=default · decoder NOT selectable
+`torch_dtype` is deprecated! Use `dtype` instead!
+Loading checkpoint shards:   0%|          | 0/2 [00:00<?, ?it/s]Loading checkpoint shards:  50%|█████     | 1/2 [00:00<00:00,  2.47it/s]Loading checkpoint shards: 100%|██████████| 2/2 [00:00<00:00,  4.45it/s]
+  [OK]   whisper-large-v3-vaani-odia load + probe: loaded on cpu · decoders=default · decoder NOT selectable
+Generating train split:   0%|          | 0/24821 [00:00<?, ? examples/s]Generating train split:   2%|▏         | 500/24821 [00:00<00:06, 3614.96 examples/s]Generating train split:   6%|▌         | 1400/24821 [00:00<00:04, 5825.70 examples/s]Generating train split:   8%|▊         | 2100/24821 [00:00<00:03, 6043.36 examples/s]Generating train split:  12%|█▏        | 2983/24821 [00:00<00:03, 5510.10 examples/s]Generating train split:  15%|█▍        | 3683/24821 [00:00<00:03, 5721.46 examples/s]Generating train split:  18%|█▊        | 4383/24821 [00:00<00:04, 5070.65 examples/s]Generating train split:  20%|██        | 5065/24821 [00:00<00:03, 5154.31 examples/s]Generating train split:  23%|██▎       | 5765/24821 [00:01<00:03, 5195.40 examples/s]Generating train split:  26%|██▌       | 6465/24821 [00:01<00:03, 5476.09 examples/s]Generating train split:  29%|██▉       | 7165/24821 [00:01<00:03, 5594.22 examples/s]Generating train split:  32%|███▏      | 7847/24821 [00:01<00:03, 4557.09 examples/s]Generating train split:  34%|███▍      | 8447/24821 [00:01<00:03, 4640.50 examples/s]Generating train split:  38%|███▊      | 9447/24821 [00:01<00:02, 5736.63 examples/s]Generating train split:  42%|████▏     | 10329/24821 [00:01<00:02, 5098.71 examples/s]Generating train split:  44%|████▍     | 10929/24821 [00:02<00:03, 4089.50 examples/s]Generating train split:  47%|████▋     | 11629/24821 [00:02<00:02, 4496.47 examples/s]Generating train split:  49%|████▉     | 12229/24821 [00:02<00:02, 4512.74 examples/s]Generating train split:  54%|█████▎    | 13311/24821 [00:02<00:02, 4645.31 examples/s]Generating train split:  57%|█████▋    | 14111/24821 [00:02<00:02, 5011.62 examples/s]Generating train split:  60%|██████    | 14993/24821 [00:03<00:01, 4943.54 examples/s]Generating train split:  63%|██████▎   | 15693/24821 [00:03<00:01, 5329.63 examples/s]Generating train split:  66%|██████▌   | 16293/24821 [00:03<00:01, 5224.79 examples/s]Generating train split:  68%|██████▊   | 16893/24821 [00:03<00:01, 5116.92 examples/s]Generating train split:  70%|███████   | 17475/24821 [00:03<00:01, 4702.86 examples/s]Generating train split:  73%|███████▎  | 18075/24821 [00:03<00:01, 4319.62 examples/s]Generating train split:  76%|███████▌  | 18875/24821 [00:03<00:01, 4583.60 examples/s]Generating train split:  80%|████████  | 19957/24821 [00:03<00:00, 5714.37 examples/s]Generating train split:  84%|████████▎ | 20757/24821 [00:04<00:00, 5955.65 examples/s]Generating train split:  87%|████████▋ | 21557/24821 [00:04<00:00, 5504.47 examples/s]Generating train split:  90%|█████████ | 22439/24821 [00:04<00:00, 5495.88 examples/s]Generating train split:  93%|█████████▎| 23039/24821 [00:04<00:00, 5510.31 examples/s]Generating train split:  96%|█████████▌| 23739/24821 [00:04<00:00, 5311.90 examples/s]Generating train split:  98%|█████████▊| 24439/24821 [00:04<00:00, 5561.13 examples/s]Generating train split: 100%|██████████| 24821/24821 [00:04<00:00, 5161.25 examples/s]
+Generating validation split:   0%|          | 0/3293 [00:00<?, ? examples/s]Generating validation split:  18%|█▊        | 600/3293 [00:00<00:00, 5252.38 examples/s]Generating validation split:  36%|███▋      | 1200/3293 [00:00<00:00, 5142.62 examples/s]Generating validation split:  53%|█████▎    | 1747/3293 [00:00<00:00, 4740.39 examples/s]Generating validation split:  77%|███████▋  | 2547/3293 [00:00<00:00, 5553.98 examples/s]Generating validation split:  96%|█████████▌| 3147/3293 [00:00<00:00, 5536.98 examples/s]Generating validation split: 100%|██████████| 3293/3293 [00:00<00:00, 5411.40 examples/s]
+Generating test split:   0%|          | 0/2959 [00:00<?, ? examples/s]Generating test split:  20%|██        | 600/2959 [00:00<00:00, 3969.16 examples/s]Generating test split:  44%|████▍     | 1300/2959 [00:00<00:00, 5110.32 examples/s]Generating test split:  67%|██████▋   | 1980/2959 [00:00<00:00, 4923.60 examples/s]Generating test split: 100%|██████████| 2959/2959 [00:00<00:00, 5220.23 examples/s]Generating test split: 100%|██████████| 2959/2959 [00:00<00:00, 4956.83 examples/s]
+  [FAIL] Vaani real-audio corpus: ImportError: To support decoding audio data, please install 'torchcodec'.
+
+  Capability probe saved to C:\Users\admin\Documents\GitHub\ARKPARK-TEST-\backend\benchmark\data\capabilities.json
+
+One or more checks failed.
+exit=1

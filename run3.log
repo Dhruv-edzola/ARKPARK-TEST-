@@ -1,0 +1,435 @@
+Run dir: C:\Users\admin\Documents\GitHub\ARKPARK-TEST-\backend\benchmark\runs\20260730_165544
+Subjects: SraVaani 1.0, Vaani-FastConformer-Odia, whisper-large-v3-vaani-odia
+Track both | languages or, as | decoders tdt, ctc
+Conditions: clean, noise_10db, telephone
+Loading models (first run downloads several GB) ...
+Building prefix dict from the default dictionary ...
+Loading model from cache C:\Users\admin\AppData\Local\Temp\jieba.cache
+Loading model cost 0.391 seconds.
+Prefix dict has been built successfully.
+Word segmentation module jieba initialized.
+
+Download Vocos from huggingface charactr/vocos-mel-24khz
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.embed.weight: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.embed.bias: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.norm.weight: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.norm.bias: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.0.gamma: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.0.dwconv.weight: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.0.dwconv.bias: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.0.norm.weight: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.0.norm.bias: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.0.pwconv1.weight: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.0.pwconv1.bias: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.0.pwconv2.weight: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.0.pwconv2.bias: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.1.gamma: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.1.dwconv.weight: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.1.dwconv.bias: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.1.norm.weight: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.1.norm.bias: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.1.pwconv1.weight: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.1.pwconv1.bias: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.1.pwconv2.weight: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.1.pwconv2.bias: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.2.gamma: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.2.dwconv.weight: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.2.dwconv.bias: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.2.norm.weight: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.2.norm.bias: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.2.pwconv1.weight: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.2.pwconv1.bias: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.2.pwconv2.weight: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.2.pwconv2.bias: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.3.gamma: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.3.dwconv.weight: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.3.dwconv.bias: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.3.norm.weight: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.3.norm.bias: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.3.pwconv1.weight: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.3.pwconv1.bias: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.3.pwconv2.weight: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.3.pwconv2.bias: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.4.gamma: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.4.dwconv.weight: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.4.dwconv.bias: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.4.norm.weight: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.4.norm.bias: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.4.pwconv1.weight: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.4.pwconv1.bias: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.4.pwconv2.weight: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.4.pwconv2.bias: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.5.gamma: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.5.dwconv.weight: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.5.dwconv.bias: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.5.norm.weight: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.5.norm.bias: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.5.pwconv1.weight: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.5.pwconv1.bias: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.5.pwconv2.weight: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.5.pwconv2.bias: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.6.gamma: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.6.dwconv.weight: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.6.dwconv.bias: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.6.norm.weight: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.6.norm.bias: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.6.pwconv1.weight: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.6.pwconv1.bias: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.6.pwconv2.weight: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.6.pwconv2.bias: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.7.gamma: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.7.dwconv.weight: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.7.dwconv.bias: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.7.norm.weight: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.7.norm.bias: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.7.pwconv1.weight: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.7.pwconv1.bias: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.7.pwconv2.weight: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.convnext.7.pwconv2.bias: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.final_layer_norm.weight: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for backbone.final_layer_norm.bias: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for head.out.weight: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+C:\Users\admin\AppData\Roaming\Python\Python313\site-packages\torch\nn\modules\module.py:2409: UserWarning: for head.out.bias: copying from a non-meta parameter in the checkpoint to a meta parameter in the current model, which is a no-op. (Did you mean to pass `assign=True` to assign items in the state dictionary to their corresponding key in the module instead of copying them in place?)
+  warnings.warn(
+
+vocab :  C:\Users\admin\.cache\huggingface\hub\models--ai4bharat--IndicF5\snapshots\ba85abedf18dc479a447eaa0eccbd76ab78a47d5\checkpoints\vocab.txt
+token :  custom
+Fetching 9 files:   0%|          | 0/9 [00:00<?, ?it/s]Fetching 9 files: 100%|██████████| 9/9 [00:00<00:00, 10194.10it/s]
+[NeMo W 2026-07-30 16:56:05 megatron_init:62] Megatron num_microbatches_calculator not found, using Apex version.
+W0730 16:56:05.285000 141084 torch\distributed\elastic\multiprocessing\redirects.py:29] NOTE: Redirects are currently not supported in Windows or MacOs.
+OneLogger: Setting error_handling_strategy to DISABLE_QUIETLY_AND_REPORT_METRIC_ERROR for rank (rank=0) with OneLogger disabled. To override: explicitly set error_handling_strategy parameter.
+No exporters were provided. This means that no telemetry data will be collected.
+[NeMo I 2026-07-30 16:56:09 mixins:184] Tokenizer SentencePieceTokenizer initialized with 600 tokens
+[NeMo W 2026-07-30 16:56:09 modelPT:188] If you intend to do training or fine-tuning, please call the ModelPT.setup_training_data() method and provide a valid configuration file to setup the train data loader.
+    Train config : 
+    manifest_filepath:
+    - /home/sujith/asrTraining/finetuningDataset/manifest_train_odia.json
+    sample_rate: 16000
+    use_start_end_token: false
+    batch_size: 16
+    shuffle: true
+    num_workers: 8
+    pin_memory: true
+    max_duration: 40
+    min_duration: 0.1
+    is_tarred: false
+    tarred_audio_filepaths: null
+    shuffle_n: 2048
+    bucketing_strategy: synced_randomized
+    bucketing_batch_size: null
+    
+[NeMo W 2026-07-30 16:56:09 modelPT:195] If you intend to do validation, please call the ModelPT.setup_validation_data() or ModelPT.setup_multiple_validation_data() method and provide a valid configuration file to setup the validation data loader(s). 
+    Validation config : 
+    manifest_filepath:
+    - /home/sujith/asrTraining/finetuningDataset/manifest_valid_odia.json
+    sample_rate: 16000
+    max_duration: 20
+    min_duration: 0.1
+    batch_size: 16
+    shuffle: false
+    use_start_end_token: false
+    num_workers: 8
+    pin_memory: true
+    
+[NeMo W 2026-07-30 16:56:09 modelPT:202] Please call the ModelPT.setup_test_data() or ModelPT.setup_multiple_test_data() method and provide a valid configuration file to setup the test data loader(s).
+    Test config : 
+    manifest_filepath: null
+    sample_rate: 16000
+    batch_size: 16
+    shuffle: false
+    use_start_end_token: false
+    num_workers: 8
+    pin_memory: true
+    
+[NeMo I 2026-07-30 16:56:11 rnnt_models:226] Using RNNT Loss : tdt
+    Loss tdt_kwargs: {'fastemit_lambda': 0.0, 'clamp': -1.0, 'durations': [0, 1, 2, 3, 4], 'sigma': 0.02, 'omega': 0.1}
+[NeMo I 2026-07-30 16:56:11 rnnt_models:226] Using RNNT Loss : tdt
+    Loss tdt_kwargs: {'fastemit_lambda': 0.0, 'clamp': -1.0, 'durations': [0, 1, 2, 3, 4], 'sigma': 0.02, 'omega': 0.1}
+[NeMo I 2026-07-30 16:56:11 rnnt_models:226] Using RNNT Loss : tdt
+    Loss tdt_kwargs: {'fastemit_lambda': 0.0, 'clamp': -1.0, 'durations': [0, 1, 2, 3, 4], 'sigma': 0.02, 'omega': 0.1}
+[NeMo I 2026-07-30 16:56:12 save_restore_connector:285] Model EncDecRNNTBPEModel was successfully restored from C:\Users\admin\.cache\huggingface\hub\models--ARTPARK-IISc--Vaani-FastConformer-Odia\snapshots\81737ad5161ea0330e52c09a080ffec65c8f9bb7\Vaani-FastConformer-Odia.nemo.
+`torch_dtype` is deprecated! Use `dtype` instead!
+Loading checkpoint shards:   0%|          | 0/2 [00:00<?, ?it/s]Loading checkpoint shards:  50%|█████     | 1/2 [00:00<00:00,  1.32it/s]Loading checkpoint shards: 100%|██████████| 2/2 [00:00<00:00,  2.58it/s]
+  translate on CPU · tts on CPU · asr on CPU
+  [note] SraVaani 1.0: No decoder-selection mechanism found on the wrapper. The artifact is TorchScript, so the decode path is most likely fixed in the trace. TDT-vs-CTC cannot be compared and is reported as a limitation.
+  [note] Vaani-FastConformer-Odia: This engine exposes a single decode path.
+  [note] whisper-large-v3-vaani-odia: Whisper has a single autoregressive decode path; there is no decoder to select.
+
+── Odia · Track A ──────────────────────────
+  6 sentences x 3 condition(s) = 18 jobs; 18 to process
+or/A:   0%|          | 0/18 [00:00<?, ?utt/s]IndicTrans2's remote modeling code is incompatible with this transformers version's cache objects ('NoneType' object has no attribute 'shape'). Retrying with use_cache=False and using that for the rest of the run — slower to decode, identical output.
+SraVaani hypotheses carry no usable confidence score (looked for score, confidence, logprob, log_prob, avg_logprob, total_logprob). The confidence analysis will be reported as unavailable.
+[NeMo W 2026-07-30 16:56:23 dataloader:826] The following configuration keys are ignored by Lhotse dataloader: use_start_end_token
+[NeMo W 2026-07-30 16:56:24 dataloader:523] You are using a non-tarred dataset and requested tokenization during data sampling (pretokenize=True). This will cause the tokenization to happen in the main (GPU) process,possibly impacting the training speed if your tokenizer is very large.If the impact is noticable, set pretokenize=False in dataloader config.(note: that will disable token-per-second filtering and 2D bucketing features)
+
+Transcribing: 0it [00:00, ?it/s][A
+Transcribing: 1it [00:00,  2.16it/s][ATranscribing: 1it [00:00,  2.16it/s]
+The following generation flags are not valid and may be ignored: ['output_scores']. Set `TRANSFORMERS_VERBOSITY=info` for more details.
+or/A:   6%|▌         | 1/18 [01:17<22:01, 77.73s/utt][NeMo W 2026-07-30 16:57:37 dataloader:826] The following configuration keys are ignored by Lhotse dataloader: use_start_end_token
+[NeMo W 2026-07-30 16:57:37 dataloader:523] You are using a non-tarred dataset and requested tokenization during data sampling (pretokenize=True). This will cause the tokenization to happen in the main (GPU) process,possibly impacting the training speed if your tokenizer is very large.If the impact is noticable, set pretokenize=False in dataloader config.(note: that will disable token-per-second filtering and 2D bucketing features)
+
+Transcribing: 0it [00:00, ?it/s][A
+Transcribing: 1it [00:00,  3.52it/s][ATranscribing: 1it [00:00,  3.52it/s]
+or/A:  11%|█         | 2/18 [01:52<13:58, 52.40s/utt][NeMo W 2026-07-30 16:58:14 dataloader:826] The following configuration keys are ignored by Lhotse dataloader: use_start_end_token
+[NeMo W 2026-07-30 16:58:14 dataloader:523] You are using a non-tarred dataset and requested tokenization during data sampling (pretokenize=True). This will cause the tokenization to happen in the main (GPU) process,possibly impacting the training speed if your tokenizer is very large.If the impact is noticable, set pretokenize=False in dataloader config.(note: that will disable token-per-second filtering and 2D bucketing features)
+
+Transcribing: 0it [00:00, ?it/s][A
+Transcribing: 1it [00:00,  2.54it/s][ATranscribing: 1it [00:00,  2.54it/s]
+or/A:  17%|█▋        | 3/18 [03:07<15:41, 62.76s/utt][NeMo W 2026-07-30 16:59:26 dataloader:826] The following configuration keys are ignored by Lhotse dataloader: use_start_end_token
+[NeMo W 2026-07-30 16:59:26 dataloader:523] You are using a non-tarred dataset and requested tokenization during data sampling (pretokenize=True). This will cause the tokenization to happen in the main (GPU) process,possibly impacting the training speed if your tokenizer is very large.If the impact is noticable, set pretokenize=False in dataloader config.(note: that will disable token-per-second filtering and 2D bucketing features)
+
+Transcribing: 0it [00:00, ?it/s][A
+Transcribing: 1it [00:00,  4.29it/s][ATranscribing: 1it [00:00,  4.28it/s]
+or/A:  22%|██▏       | 4/18 [03:35<11:26, 49.01s/utt][NeMo W 2026-07-30 16:59:57 dataloader:826] The following configuration keys are ignored by Lhotse dataloader: use_start_end_token
+[NeMo W 2026-07-30 16:59:57 dataloader:523] You are using a non-tarred dataset and requested tokenization during data sampling (pretokenize=True). This will cause the tokenization to happen in the main (GPU) process,possibly impacting the training speed if your tokenizer is very large.If the impact is noticable, set pretokenize=False in dataloader config.(note: that will disable token-per-second filtering and 2D bucketing features)
+
+Transcribing: 0it [00:00, ?it/s][A
+Transcribing: 1it [00:00,  2.30it/s][ATranscribing: 1it [00:00,  2.30it/s]
+or/A:  28%|██▊       | 5/18 [05:02<13:35, 62.77s/utt][NeMo W 2026-07-30 17:01:23 dataloader:826] The following configuration keys are ignored by Lhotse dataloader: use_start_end_token
+[NeMo W 2026-07-30 17:01:23 dataloader:523] You are using a non-tarred dataset and requested tokenization during data sampling (pretokenize=True). This will cause the tokenization to happen in the main (GPU) process,possibly impacting the training speed if your tokenizer is very large.If the impact is noticable, set pretokenize=False in dataloader config.(note: that will disable token-per-second filtering and 2D bucketing features)
+
+Transcribing: 0it [00:00, ?it/s][A
+Transcribing: 1it [00:00,  2.59it/s][ATranscribing: 1it [00:00,  2.59it/s]
+or/A:  33%|███▎      | 6/18 [06:11<12:56, 64.74s/utt][NeMo W 2026-07-30 17:02:33 dataloader:826] The following configuration keys are ignored by Lhotse dataloader: use_start_end_token
+[NeMo W 2026-07-30 17:02:33 dataloader:523] You are using a non-tarred dataset and requested tokenization during data sampling (pretokenize=True). This will cause the tokenization to happen in the main (GPU) process,possibly impacting the training speed if your tokenizer is very large.If the impact is noticable, set pretokenize=False in dataloader config.(note: that will disable token-per-second filtering and 2D bucketing features)
+
+Transcribing: 0it [00:00, ?it/s][A
+Transcribing: 1it [00:00,  2.70it/s][ATranscribing: 1it [00:00,  2.69it/s]
+or/A:  39%|███▉      | 7/18 [07:17<11:58, 65.33s/utt][NeMo W 2026-07-30 17:03:37 dataloader:826] The following configuration keys are ignored by Lhotse dataloader: use_start_end_token
+[NeMo W 2026-07-30 17:03:37 dataloader:523] You are using a non-tarred dataset and requested tokenization during data sampling (pretokenize=True). This will cause the tokenization to happen in the main (GPU) process,possibly impacting the training speed if your tokenizer is very large.If the impact is noticable, set pretokenize=False in dataloader config.(note: that will disable token-per-second filtering and 2D bucketing features)
+
+Transcribing: 0it [00:00, ?it/s][A
+Transcribing: 1it [00:00,  3.82it/s][ATranscribing: 1it [00:00,  3.82it/s]
+or/A:  44%|████▍     | 8/18 [07:52<09:15, 55.54s/utt][NeMo W 2026-07-30 17:04:14 dataloader:826] The following configuration keys are ignored by Lhotse dataloader: use_start_end_token
+[NeMo W 2026-07-30 17:04:14 dataloader:523] You are using a non-tarred dataset and requested tokenization during data sampling (pretokenize=True). This will cause the tokenization to happen in the main (GPU) process,possibly impacting the training speed if your tokenizer is very large.If the impact is noticable, set pretokenize=False in dataloader config.(note: that will disable token-per-second filtering and 2D bucketing features)
+
+Transcribing: 0it [00:00, ?it/s][A
+Transcribing: 1it [00:00,  2.47it/s][ATranscribing: 1it [00:00,  2.47it/s]
+or/A:  50%|█████     | 9/18 [09:15<09:37, 64.14s/utt][NeMo W 2026-07-30 17:05:34 dataloader:826] The following configuration keys are ignored by Lhotse dataloader: use_start_end_token
+[NeMo W 2026-07-30 17:05:34 dataloader:523] You are using a non-tarred dataset and requested tokenization during data sampling (pretokenize=True). This will cause the tokenization to happen in the main (GPU) process,possibly impacting the training speed if your tokenizer is very large.If the impact is noticable, set pretokenize=False in dataloader config.(note: that will disable token-per-second filtering and 2D bucketing features)
+
+Transcribing: 0it [00:00, ?it/s][A
+Transcribing: 1it [00:00,  4.36it/s][ATranscribing: 1it [00:00,  4.35it/s]
+or/A:  56%|█████▌    | 10/18 [09:43<07:04, 53.00s/utt][NeMo W 2026-07-30 17:06:05 dataloader:826] The following configuration keys are ignored by Lhotse dataloader: use_start_end_token
+[NeMo W 2026-07-30 17:06:05 dataloader:523] You are using a non-tarred dataset and requested tokenization during data sampling (pretokenize=True). This will cause the tokenization to happen in the main (GPU) process,possibly impacting the training speed if your tokenizer is very large.If the impact is noticable, set pretokenize=False in dataloader config.(note: that will disable token-per-second filtering and 2D bucketing features)
+
+Transcribing: 0it [00:00, ?it/s][A
+Transcribing: 1it [00:00,  2.24it/s][ATranscribing: 1it [00:00,  2.24it/s]
+or/A:  61%|██████    | 11/18 [11:12<07:27, 63.93s/utt][NeMo W 2026-07-30 17:07:33 dataloader:826] The following configuration keys are ignored by Lhotse dataloader: use_start_end_token
+[NeMo W 2026-07-30 17:07:33 dataloader:523] You are using a non-tarred dataset and requested tokenization during data sampling (pretokenize=True). This will cause the tokenization to happen in the main (GPU) process,possibly impacting the training speed if your tokenizer is very large.If the impact is noticable, set pretokenize=False in dataloader config.(note: that will disable token-per-second filtering and 2D bucketing features)
+
+Transcribing: 0it [00:00, ?it/s][A
+Transcribing: 1it [00:00,  2.41it/s][ATranscribing: 1it [00:00,  2.41it/s]
+or/A:  67%|██████▋   | 12/18 [12:21<06:33, 65.55s/utt][NeMo W 2026-07-30 17:08:43 dataloader:826] The following configuration keys are ignored by Lhotse dataloader: use_start_end_token
+[NeMo W 2026-07-30 17:08:43 dataloader:523] You are using a non-tarred dataset and requested tokenization during data sampling (pretokenize=True). This will cause the tokenization to happen in the main (GPU) process,possibly impacting the training speed if your tokenizer is very large.If the impact is noticable, set pretokenize=False in dataloader config.(note: that will disable token-per-second filtering and 2D bucketing features)
+
+Transcribing: 0it [00:00, ?it/s][A
+Transcribing: 1it [00:00,  2.64it/s][ATranscribing: 1it [00:00,  2.64it/s]
+or/A:  72%|███████▏  | 13/18 [13:26<05:26, 65.28s/utt][NeMo W 2026-07-30 17:09:45 dataloader:826] The following configuration keys are ignored by Lhotse dataloader: use_start_end_token
+[NeMo W 2026-07-30 17:09:45 dataloader:523] You are using a non-tarred dataset and requested tokenization during data sampling (pretokenize=True). This will cause the tokenization to happen in the main (GPU) process,possibly impacting the training speed if your tokenizer is very large.If the impact is noticable, set pretokenize=False in dataloader config.(note: that will disable token-per-second filtering and 2D bucketing features)
+
+Transcribing: 0it [00:00, ?it/s][A
+Transcribing: 1it [00:00,  4.38it/s][ATranscribing: 1it [00:00,  4.37it/s]
+or/A:  78%|███████▊  | 14/18 [13:59<03:42, 55.53s/utt][NeMo W 2026-07-30 17:10:20 dataloader:826] The following configuration keys are ignored by Lhotse dataloader: use_start_end_token
+[NeMo W 2026-07-30 17:10:20 dataloader:523] You are using a non-tarred dataset and requested tokenization during data sampling (pretokenize=True). This will cause the tokenization to happen in the main (GPU) process,possibly impacting the training speed if your tokenizer is very large.If the impact is noticable, set pretokenize=False in dataloader config.(note: that will disable token-per-second filtering and 2D bucketing features)
+
+Transcribing: 0it [00:00, ?it/s][A
+Transcribing: 1it [00:00,  2.82it/s][ATranscribing: 1it [00:00,  2.82it/s]
+or/A:  83%|████████▎ | 15/18 [15:10<03:00, 60.27s/utt][NeMo W 2026-07-30 17:11:29 dataloader:826] The following configuration keys are ignored by Lhotse dataloader: use_start_end_token
+[NeMo W 2026-07-30 17:11:29 dataloader:523] You are using a non-tarred dataset and requested tokenization during data sampling (pretokenize=True). This will cause the tokenization to happen in the main (GPU) process,possibly impacting the training speed if your tokenizer is very large.If the impact is noticable, set pretokenize=False in dataloader config.(note: that will disable token-per-second filtering and 2D bucketing features)
+
+Transcribing: 0it [00:00, ?it/s][A
+Transcribing: 1it [00:00,  4.64it/s][ATranscribing: 1it [00:00,  4.64it/s]
+or/A:  89%|████████▉ | 16/18 [15:35<01:39, 49.64s/utt][NeMo W 2026-07-30 17:11:56 dataloader:826] The following configuration keys are ignored by Lhotse dataloader: use_start_end_token
+[NeMo W 2026-07-30 17:11:56 dataloader:523] You are using a non-tarred dataset and requested tokenization during data sampling (pretokenize=True). This will cause the tokenization to happen in the main (GPU) process,possibly impacting the training speed if your tokenizer is very large.If the impact is noticable, set pretokenize=False in dataloader config.(note: that will disable token-per-second filtering and 2D bucketing features)
+
+Transcribing: 0it [00:00, ?it/s][A
+Transcribing: 1it [00:00,  2.52it/s][ATranscribing: 1it [00:00,  2.52it/s]
+or/A:  94%|█████████▍| 17/18 [16:55<00:58, 58.80s/utt][NeMo W 2026-07-30 17:13:15 dataloader:826] The following configuration keys are ignored by Lhotse dataloader: use_start_end_token
+[NeMo W 2026-07-30 17:13:15 dataloader:523] You are using a non-tarred dataset and requested tokenization during data sampling (pretokenize=True). This will cause the tokenization to happen in the main (GPU) process,possibly impacting the training speed if your tokenizer is very large.If the impact is noticable, set pretokenize=False in dataloader config.(note: that will disable token-per-second filtering and 2D bucketing features)
+
+Transcribing: 0it [00:00, ?it/s][A
+Transcribing: 1it [00:00,  2.88it/s][ATranscribing: 1it [00:00,  2.88it/s]
+or/A: 100%|██████████| 18/18 [17:57<00:00, 59.79s/utt]or/A: 100%|██████████| 18/18 [17:57<00:00, 59.86s/utt]
+
+── Odia · Track B ──────────────────────────
+  10 real utterances; 10 to process
+or/B:   0%|          | 0/10 [00:00<?, ?utt/s][NeMo W 2026-07-30 17:14:20 dataloader:826] The following configuration keys are ignored by Lhotse dataloader: use_start_end_token
+[NeMo W 2026-07-30 17:14:20 dataloader:523] You are using a non-tarred dataset and requested tokenization during data sampling (pretokenize=True). This will cause the tokenization to happen in the main (GPU) process,possibly impacting the training speed if your tokenizer is very large.If the impact is noticable, set pretokenize=False in dataloader config.(note: that will disable token-per-second filtering and 2D bucketing features)
+
+Transcribing: 0it [00:00, ?it/s][A
+Transcribing: 1it [00:00,  4.37it/s][ATranscribing: 1it [00:00,  4.36it/s]
+or/B:  10%|█         | 1/10 [00:29<04:28, 29.78s/utt][NeMo W 2026-07-30 17:14:50 dataloader:826] The following configuration keys are ignored by Lhotse dataloader: use_start_end_token
+[NeMo W 2026-07-30 17:14:50 dataloader:523] You are using a non-tarred dataset and requested tokenization during data sampling (pretokenize=True). This will cause the tokenization to happen in the main (GPU) process,possibly impacting the training speed if your tokenizer is very large.If the impact is noticable, set pretokenize=False in dataloader config.(note: that will disable token-per-second filtering and 2D bucketing features)
+
+Transcribing: 0it [00:00, ?it/s][A
+Transcribing: 1it [00:00,  3.71it/s][ATranscribing: 1it [00:00,  3.71it/s]
+or/B:  20%|██        | 2/10 [00:57<03:46, 28.32s/utt][NeMo W 2026-07-30 17:15:17 dataloader:826] The following configuration keys are ignored by Lhotse dataloader: use_start_end_token
+[NeMo W 2026-07-30 17:15:17 dataloader:523] You are using a non-tarred dataset and requested tokenization during data sampling (pretokenize=True). This will cause the tokenization to happen in the main (GPU) process,possibly impacting the training speed if your tokenizer is very large.If the impact is noticable, set pretokenize=False in dataloader config.(note: that will disable token-per-second filtering and 2D bucketing features)
+
+Transcribing: 0it [00:00, ?it/s][A
+Transcribing: 1it [00:00,  3.12it/s][ATranscribing: 1it [00:00,  3.11it/s]
+or/B:  30%|███       | 3/10 [01:32<03:42, 31.74s/utt][NeMo W 2026-07-30 17:15:53 dataloader:826] The following configuration keys are ignored by Lhotse dataloader: use_start_end_token
+[NeMo W 2026-07-30 17:15:53 dataloader:523] You are using a non-tarred dataset and requested tokenization during data sampling (pretokenize=True). This will cause the tokenization to happen in the main (GPU) process,possibly impacting the training speed if your tokenizer is very large.If the impact is noticable, set pretokenize=False in dataloader config.(note: that will disable token-per-second filtering and 2D bucketing features)
+
+Transcribing: 0it [00:00, ?it/s][A
+Transcribing: 1it [00:00,  4.43it/s][ATranscribing: 1it [00:00,  4.42it/s]
+or/B:  40%|████      | 4/10 [01:54<02:45, 27.63s/utt][NeMo W 2026-07-30 17:16:14 dataloader:826] The following configuration keys are ignored by Lhotse dataloader: use_start_end_token
+[NeMo W 2026-07-30 17:16:14 dataloader:523] You are using a non-tarred dataset and requested tokenization during data sampling (pretokenize=True). This will cause the tokenization to happen in the main (GPU) process,possibly impacting the training speed if your tokenizer is very large.If the impact is noticable, set pretokenize=False in dataloader config.(note: that will disable token-per-second filtering and 2D bucketing features)
+
+Transcribing: 0it [00:00, ?it/s][A
+Transcribing: 1it [00:00,  3.30it/s][ATranscribing: 1it [00:00,  3.29it/s]
+or/B:  50%|█████     | 5/10 [02:48<03:05, 37.15s/utt][NeMo W 2026-07-30 17:17:08 dataloader:826] The following configuration keys are ignored by Lhotse dataloader: use_start_end_token
+[NeMo W 2026-07-30 17:17:08 dataloader:523] You are using a non-tarred dataset and requested tokenization during data sampling (pretokenize=True). This will cause the tokenization to happen in the main (GPU) process,possibly impacting the training speed if your tokenizer is very large.If the impact is noticable, set pretokenize=False in dataloader config.(note: that will disable token-per-second filtering and 2D bucketing features)
+
+Transcribing: 0it [00:00, ?it/s][A
+Transcribing: 1it [00:00,  3.22it/s][ATranscribing: 1it [00:00,  3.22it/s]
+or/B:  60%|██████    | 6/10 [03:15<02:14, 33.74s/utt][NeMo W 2026-07-30 17:17:35 dataloader:826] The following configuration keys are ignored by Lhotse dataloader: use_start_end_token
+[NeMo W 2026-07-30 17:17:35 dataloader:523] You are using a non-tarred dataset and requested tokenization during data sampling (pretokenize=True). This will cause the tokenization to happen in the main (GPU) process,possibly impacting the training speed if your tokenizer is very large.If the impact is noticable, set pretokenize=False in dataloader config.(note: that will disable token-per-second filtering and 2D bucketing features)
+
+Transcribing: 0it [00:00, ?it/s][A
+Transcribing: 1it [00:00,  3.35it/s][ATranscribing: 1it [00:00,  3.35it/s]
+or/B:  70%|███████   | 7/10 [04:06<01:57, 39.28s/utt][NeMo W 2026-07-30 17:18:26 dataloader:826] The following configuration keys are ignored by Lhotse dataloader: use_start_end_token
+[NeMo W 2026-07-30 17:18:26 dataloader:523] You are using a non-tarred dataset and requested tokenization during data sampling (pretokenize=True). This will cause the tokenization to happen in the main (GPU) process,possibly impacting the training speed if your tokenizer is very large.If the impact is noticable, set pretokenize=False in dataloader config.(note: that will disable token-per-second filtering and 2D bucketing features)
+
+Transcribing: 0it [00:00, ?it/s][A
+Transcribing: 1it [00:00,  4.26it/s][ATranscribing: 1it [00:00,  4.25it/s]
+or/B:  80%|████████  | 8/10 [05:17<01:38, 49.46s/utt][NeMo W 2026-07-30 17:19:37 dataloader:826] The following configuration keys are ignored by Lhotse dataloader: use_start_end_token
+[NeMo W 2026-07-30 17:19:37 dataloader:523] You are using a non-tarred dataset and requested tokenization during data sampling (pretokenize=True). This will cause the tokenization to happen in the main (GPU) process,possibly impacting the training speed if your tokenizer is very large.If the impact is noticable, set pretokenize=False in dataloader config.(note: that will disable token-per-second filtering and 2D bucketing features)
+
+Transcribing: 0it [00:00, ?it/s][A
+Transcribing: 1it [00:00,  4.59it/s][ATranscribing: 1it [00:00,  4.58it/s]
+or/B:  90%|█████████ | 9/10 [05:44<00:42, 42.50s/utt][NeMo W 2026-07-30 17:20:04 dataloader:826] The following configuration keys are ignored by Lhotse dataloader: use_start_end_token
+[NeMo W 2026-07-30 17:20:04 dataloader:523] You are using a non-tarred dataset and requested tokenization during data sampling (pretokenize=True). This will cause the tokenization to happen in the main (GPU) process,possibly impacting the training speed if your tokenizer is very large.If the impact is noticable, set pretokenize=False in dataloader config.(note: that will disable token-per-second filtering and 2D bucketing features)
+
+Transcribing: 0it [00:00, ?it/s][A
+Transcribing: 1it [00:00,  3.47it/s][ATranscribing: 1it [00:00,  3.46it/s]
+or/B: 100%|██████████| 10/10 [06:28<00:00, 43.00s/utt]or/B: 100%|██████████| 10/10 [06:28<00:00, 38.86s/utt]
+
+  [skip] Assamese: Vaani-FastConformer-Odia, whisper-large-v3-vaani-odia not published for this language
+
+── Assamese · Track A ──────────────────────
+  6 sentences x 3 condition(s) = 18 jobs; 18 to process
+as/A:   0%|          | 0/18 [00:00<?, ?utt/s]as/A:   6%|▌         | 1/18 [01:40<28:30, 100.64s/utt]as/A:  11%|█         | 2/18 [02:42<20:45, 77.85s/utt] as/A:  17%|█▋        | 3/18 [04:21<21:54, 87.63s/utt]as/A:  22%|██▏       | 4/18 [05:24<18:08, 77.74s/utt]as/A:  28%|██▊       | 5/18 [07:23<20:03, 92.60s/utt]as/A:  33%|███▎      | 6/18 [09:03<19:01, 95.11s/utt]as/A:  39%|███▉      | 7/18 [09:09<12:05, 65.92s/utt]as/A:  44%|████▍     | 8/18 [09:10<07:34, 45.49s/utt]as/A:  50%|█████     | 9/18 [09:16<04:58, 33.13s/utt]as/A:  56%|█████▌    | 10/18 [09:19<03:10, 23.76s/utt]as/A:  61%|██████    | 11/18 [09:26<02:11, 18.72s/utt]as/A:  67%|██████▋   | 12/18 [09:33<01:29, 14.90s/utt]as/A:  72%|███████▏  | 13/18 [09:38<01:00, 12.12s/utt]as/A:  78%|███████▊  | 14/18 [09:40<00:35,  8.97s/utt]as/A:  83%|████████▎ | 15/18 [09:46<00:24,  8.10s/utt]as/A:  89%|████████▉ | 16/18 [09:49<00:12,  6.49s/utt]as/A:  94%|█████████▍| 17/18 [09:56<00:06,  6.72s/utt]as/A: 100%|██████████| 18/18 [10:02<00:00,  6.56s/utt]as/A: 100%|██████████| 18/18 [10:02<00:00, 33.49s/utt]
+
+── Assamese · Track B ──────────────────────
+  10 real utterances; 10 to process
+as/B:   0%|          | 0/10 [00:00<?, ?utt/s]as/B:  10%|█         | 1/10 [00:00<00:01,  4.51utt/s]as/B:  20%|██        | 2/10 [00:00<00:02,  3.88utt/s]as/B:  30%|███       | 3/10 [00:00<00:01,  3.83utt/s]as/B:  40%|████      | 4/10 [00:00<00:01,  4.04utt/s]as/B:  50%|█████     | 5/10 [00:01<00:01,  4.18utt/s]as/B:  60%|██████    | 6/10 [00:01<00:00,  4.10utt/s]as/B:  70%|███████   | 7/10 [00:01<00:00,  4.23utt/s]as/B:  80%|████████  | 8/10 [00:01<00:00,  3.97utt/s]as/B:  90%|█████████ | 9/10 [00:02<00:00,  3.89utt/s]as/B: 100%|██████████| 10/10 [00:02<00:00,  4.08utt/s]as/B: 100%|██████████| 10/10 [00:02<00:00,  4.05utt/s]
+
+  Report source: C:\Users\admin\Documents\GitHub\ARKPARK-TEST-\backend\benchmark\runs\20260730_165544\paper.html
+  Status: COMPLETE — all 8 valid model/language/track combinations were measured.
+  PDF: C:\Users\admin\Documents\GitHub\ARKPARK-TEST-\backend\benchmark\runs\20260730_165544\ARTPARK-ASR-Evaluation.pdf (41 pages)
+
+-- Summary ----------------------------------------------
+  COMPLETE — all 8 valid model/language/track combinations were measured.
+  Measured 8 of 8 valid combinations (112 utterances); 4 not applicable
+
+  SraVaani 1.0
+    WER 0.2169  CER 0.0774  n=56
+      Assamese   WER 0.0915  n=28
+      Odia       WER 0.3422  n=28
+    Readiness 64/100 - Suitable with Improvements
+
+  Vaani-FastConformer-Odia
+    WER 0.4393  CER 0.1413  n=28
+      Odia       WER 0.4393  n=28
+    Readiness 53/100 - Research Only
+
+  whisper-large-v3-vaani-odia
+    WER 0.5643  CER 0.3785  n=28
+      Odia       WER 0.5643  n=28
+    Readiness 16/100 - Research Only
+
+  Findings (13):
+    ! F-01 [High] [shared] The model exposes no usable per-utterance confidence score.
+    ! F-02 [High] The model is confidently wrong on a meaningful share of utterances.
+    ! F-03 [High] Some transcripts are emitted in the wrong script.
+    ! F-04 [High] Accuracy is uneven across the evaluated languages.
+    ! F-05 [High] Inference is slower than real time.
+    ! F-06 [Medium] [shared] Elevated error rate on numbers.
+    ! F-07 [Medium] [shared] Elevated error rate on accent variation.
+    ! F-08 [Medium] [shared] Elevated error rate on dialect variation.
+    ! F-09 [Medium] Confidence is poorly calibrated.
+    ! F-10 [Medium] The decoder produces runaway output on some inputs.
+    ! F-11 [Medium] Elevated error rate on currency.
+    ! F-12 [Medium] Elevated error rate on background noise.
+EXIT=0

@@ -1,0 +1,46 @@
+{
+  "sravaani": {
+    "repo": "ARTPARK-IISc/SraVaani-1.0",
+    "device": "cpu",
+    "transcribe_params": [
+      "audio",
+      "batch_size",
+      "kwargs",
+      "return_hypotheses",
+      "timestamps"
+    ],
+    "decoders": [
+      "default"
+    ],
+    "decoder_mechanism": null,
+    "decoder_note": "No decoder-selection mechanism found on the wrapper. The artifact is TorchScript, so the decode path is most likely fixed in the trace. TDT-vs-CTC cannot be compared and is reported as a limitation.",
+    "decoder_selectable": false,
+    "language_kwarg": null,
+    "language_note": "transcribe takes no language argument — the model auto-detects, so language accuracy is the model's own identification working, not a hint we supplied",
+    "confidence_field": null,
+    "confidence_available": null
+  },
+  "whisper_odia": {
+    "repo": "ARTPARK-IISc/whisper-large-v3-vaani-odia",
+    "gated": false,
+    "decoders": [
+      "default"
+    ],
+    "decoder_selectable": false,
+    "decoder_note": "Whisper has a single autoregressive decode path; there is no decoder to select.",
+    "confidence_mechanism": "mean per-token log-probability from generation scores, exponentiated to a geometric-mean token probability",
+    "chunking": "30s window (Whisper native)",
+    "sample_rate": 16000,
+    "confidence_available": null,
+    "confidence_field": null,
+    "device": "cpu"
+  },
+  "vaani_odia": {
+    "device": "cpu",
+    "decoders": [
+      "default"
+    ],
+    "decoder_selectable": false,
+    "decoder_note": "This engine exposes a single decode path."
+  }
+}
